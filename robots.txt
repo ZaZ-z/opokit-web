@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://opokit-19daa.web.app/sitemap.xml
