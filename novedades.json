@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T18:35:50.414Z",
+  "generatedAt": "2026-12-05T19:36:01.952Z",
   "sources": [
     "BOE",
     "SEPE",
@@ -520,105 +520,6 @@
       "source": "BOE",
       "sourceId": "boe",
       "date": "2026-12-04T23:00:00.000Z",
-      "topic": "laboral",
-      "topicName": "Laboral y Seguridad Social"
-    },
-    {
-      "id": "6f8fd236cf22",
-      "title": "3 de diciembre de 2026, Día Internacional y Europeo de las Personas con Discapacidad. Por una inteligencia artificial con enfoque social. El progreso tecnológico se mide en derechos.",
-      "summary": "El CERMI reclama una inteligencia artificial inclusiva, accesible y centrada en las personas, que proteja los derechos y la autonomía de las personas con discapacidad. El manifiesto defiende su participación en el desarr",
-      "url": "https://sepe.es:443/HomeSepe/que-es-el-sepe/comunicacion-institucional/noticias/detalle-noticia.html?folder=/Hipatia/2026/&detail=diainternacionalPcdj2026-cm",
-      "source": "SEPE",
-      "sourceId": "sepe",
-      "date": "2026-12-03T08:00:27.000Z",
-      "topic": "igualdad",
-      "topicName": "Igualdad y servicios sociales"
-    },
-    {
-      "id": "cfdcadfe7bad",
-      "title": "Las afiliaciones del empleo turístico en España en octubre, superan los 3 millones y crecen un 6,2 %.",
-      "summary": "&lt;p&gt;En el mes de &lt;strong&gt;octubre&lt;/strong&gt;, las afiliaciones del &lt;strong&gt;empleo tur&iacute;stico&lt;/strong&gt; superan los 3 millones y supone el 13,4% de las personas afiliadas.&lt;/p&gt; &lt;p&gt",
-      "url": "https://sepe.es:443/HomeSepe/que-es-el-sepe/comunicacion-institucional/noticias/detalle-noticia.html?folder=/Hipatia/2026/&detail=aficiliacion-turismo",
-      "source": "SEPE",
-      "sourceId": "sepe",
-      "date": "2026-12-03T08:00:00.000Z",
-      "topic": "laboral",
-      "topicName": "Laboral y Seguridad Social"
-    },
-    {
-      "id": "c09cb4e8c86d",
-      "title": "El Boletín de Empleo Joven ha cumplido 4 años",
-      "summary": "4 años acercando oportunidades de empleo, formación, orientación, emprendimiento y movilidad a miles de jóvenes de toda España.",
-      "url": "https://sepe.es:443/HomeSepe/que-es-el-sepe/comunicacion-institucional/noticias/detalle-noticia.html?folder=/SEPE/2026/&detail=boletin-empleo-joven-ha-cumplido-4-anios",
-      "source": "SEPE",
-      "sourceId": "sepe",
-      "date": "2026-12-03T07:47:55.000Z",
-      "topic": "laboral",
-      "topicName": "Laboral y Seguridad Social"
-    },
-    {
-      "id": "48e2a6048cd4",
-      "title": "La Seguridad Social suma cerca de 788.000 afiliados en el último año y se mantiene por encima de los 22,6 millones en noviembre",
-      "summary": "La Seguridad Social ha cerrado noviembre con una media de afiliados que vuelve a superar los 22,6 millones en su serie original, que es el nivel más alto en este mes",
-      "url": "https://sepe.es:443/HomeSepe/que-es-el-sepe/comunicacion-institucional/noticias/detalle-noticia.html?folder=/SEPE/2026/&detail=seguridad-social-supera-22-6-millones-afiliados-noviembre",
-      "source": "SEPE",
-      "sourceId": "sepe",
-      "date": "2026-12-02T09:06:25.000Z",
-      "topic": "laboral",
-      "topicName": "Laboral y Seguridad Social"
-    },
-    {
-      "id": "68bd60eda45d",
-      "title": "El paro baja en 4.234 personas en noviembre y se sitúa en 2.418.399, la cifra más baja en este mes desde 2007",
-      "summary": "El número de personas desempleadas registradas en las Oficinas del Servicio Público de Empleo Estatal (SEPE), al finalizar el mes de noviembre, ha bajado en 4.234 personas en relación con el mes anterior (-0,17%.",
-      "url": "https://sepe.es:443/HomeSepe/que-es-el-sepe/comunicacion-institucional/noticias/detalle-noticia.html?folder=/SEPE/2026/&detail=paro-baja-4234-personas-noviembre-se-situa-2418399-personas",
-      "source": "SEPE",
-      "sourceId": "sepe",
-      "date": "2026-12-02T08:35:32.000Z",
-      "topic": "laboral",
-      "topicName": "Laboral y Seguridad Social"
-    },
-    {
-      "id": "127a9ccae8fd",
-      "title": "La Lanzadera de Empleo de Gibraleón logra nueve inserciones laborales y refuerza la empleabilidad",
-      "summary": "&lt;p&gt;La Lanzadera de Empleo de Gibrale&oacute;n, integrada en el proyecto &ldquo;Hubs de Activaci&oacute;n de la Empleabilidad&rdquo;, avanza en su objetivo de mejorar las oportunidades laborales de las personas dese",
-      "url": "https://sepe.es:443/HomeSepe/que-es-el-sepe/comunicacion-institucional/noticias/detalle-noticia.html?folder=/Hipatia/2026/&detail=smlr-12-26-mt-lanzadera",
-      "source": "SEPE",
-      "sourceId": "sepe",
-      "date": "2026-12-02T07:00:00.000Z",
-      "topic": "laboral",
-      "topicName": "Laboral y Seguridad Social"
-    },
-    {
-      "id": "6f2aa54ba210",
-      "title": "Artes Plásticas y Diseño refuerza su conexión con el empleo con cuatro títulos actualizados",
-      "summary": "El Gobierno aprueba cuatro títulos de Artes Plásticas y Diseño vinculados al Catálogo Nacional de Estándares de Competencias Profesionales para adaptar la formación a las necesidades del sector y facilitar la acreditació",
-      "url": "https://sepe.es:443/HomeSepe/que-es-el-sepe/comunicacion-institucional/noticias/detalle-noticia.html?folder=/Hipatia/2026/&detail=EnsenanzasArtisticas",
-      "source": "SEPE",
-      "sourceId": "sepe",
-      "date": "2026-12-02T07:00:00.000Z",
-      "topic": "laboral",
-      "topicName": "Laboral y Seguridad Social"
-    },
-    {
-      "id": "70f796b45226",
-      "title": "Cuadernos del Mercado de Trabajo 16: el relevo generacional y el empleo en el sector de la cultura",
-      "summary": "El relevo generacional y la transmisión del conocimiento centran el número 16 de la revista Cuadernos del Mercado de Trabajo (CMT).",
-      "url": "https://sepe.es:443/HomeSepe/que-es-el-sepe/comunicacion-institucional/noticias/detalle-noticia.html?folder=/SEPE/2026/&detail=cuadernos-mercado-trabajo-16-sector-cultura",
-      "source": "SEPE",
-      "sourceId": "sepe",
-      "date": "2026-12-01T09:24:30.000Z",
-      "topic": "laboral",
-      "topicName": "Laboral y Seguridad Social"
-    },
-    {
-      "id": "38e4c27e419c",
-      "title": "Se publica el número 16 de Cuadernos de Mercado de Trabajo, en el que se analiza el empleo en la cultura y el relevo generacional",
-      "summary": "El número 16 de Cuadernos de Mercado de Trabajo analiza el relevo generacional y los cambios demográficos, digitales y ecológicos del empleo. Su dossier aborda la economía naranja, el trabajo en los sectores culturales y",
-      "url": "https://sepe.es:443/HomeSepe/que-es-el-sepe/comunicacion-institucional/noticias/detalle-noticia.html?folder=/Hipatia/2026/&detail=cmt16",
-      "source": "SEPE",
-      "sourceId": "sepe",
-      "date": "2026-12-01T08:00:00.000Z",
       "topic": "laboral",
       "topicName": "Laboral y Seguridad Social"
     }
