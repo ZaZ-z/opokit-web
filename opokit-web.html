@@ -374,6 +374,17 @@ input[type="range"]{background:none;background-color:transparent;box-shadow:none
 .topic-chip{border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700;border:1px solid var(--border);background:var(--surface2);min-height:38px}
 .topic-chip.on{color:#fff;border-color:transparent}
 .last-fetch{font-size:12px;color:var(--dim);margin:12px 0 0;text-align:left}
+.news-item{background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:16px;margin-top:12px;text-align:left}
+.news-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.news-topic{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;color:#fff;line-height:1.5}
+.news-source{font-size:11px;font-weight:700;color:var(--dim)}
+.news-date{font-size:11px;font-weight:600;color:var(--dim)}
+.news-item h3{font-family:var(--font-sans);font-weight:700;font-size:15.5px;line-height:1.35;margin:8px 0 0;text-align:left}
+.news-summary{font-size:13.5px;line-height:1.55;margin:8px 0 0;text-align:justify}
+.news-link{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:13.5px;font-weight:700;color:#0369A1;text-decoration:none}
+@media (prefers-color-scheme: dark){ .news-link{color:#38BDF8} }
+:root[data-theme="dark"] .news-link, :root[data-theme="dark-pro"] .news-link{color:#38BDF8}
+:root[data-theme="light"] .news-link{color:#0369A1}
 
 /* ===== Sonidos ===== */
 .sound-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
@@ -1473,7 +1484,7 @@ const state={
   notes:[],           // {id,title,body}
   lawFavs:new Set(),
   lawFamily:"todas", lawStage:"todas", lawQuery:"",
-  newsTopics:new Set(["laboral"]), newsLast:null, newsSearching:false,
+  newsTopics:new Set(["laboral"]), newsLast:null, newsSearching:false, newsItems:[], newsLoaded:false,
   stats:{todayMin:0,pomos:0},
   quickTargets:{calendario:"opokit",calculadora:"opokit",notas:"opokit"},
   googleEmail:"", foxUnlocked:false,
@@ -1491,6 +1502,7 @@ function go(view){
   state.view=view;
   document.querySelectorAll(".plan-form").forEach(f=>{if(f.id!=="planForm"&&f.id!=="calForm")return});
   applyLayout();
+  if(view==="novedades"&&!state.newsLoaded&&!state.newsSearching)loadNews(false);
   const scr=$("screen-"+view);
   if(scr){
     if(NAV_TABS.includes(view)&&NAV_TABS.includes(from)){
@@ -1845,7 +1857,20 @@ $("lawsOut").addEventListener("click",e=>{
   vibrate(10);renderLaws();
 });
 
-/* ================= NOVEDADES ================= */
+/* ================= NOVEDADES =================
+   Las novedades se cargan desde novedades.json, en la raíz de la web
+   (junto a index.html): {generatedAt, sources, items:[{id,title,summary,
+   url,source,date,topic,topicName}]}. Se muestran solo las de los temas
+   elegidos, ordenadas por fecha de más reciente a más antigua. Si el
+   archivo no se puede cargar, se muestra el mensaje vacío de siempre. */
+function parseNewsDate(v){
+  if(!v)return null;
+  const d=new Date(v);
+  return isNaN(d.getTime())?null:d;
+}
+function newsTopicOf(item){
+  return NEWS_TOPICS.find(t=>t.id===item.topic)||null;
+}
 function renderNewsTopics(){
   $("topicChips").innerHTML=NEWS_TOPICS.map(t=>{
     const on=state.newsTopics.has(t.id);
@@ -1855,9 +1880,29 @@ function renderNewsTopics(){
   if(state.newsLast){
     const d=state.newsLast;
     $("newsLast").style.display="block";
-    $("newsLast").textContent="Última búsqueda: "+d.toLocaleDateString("es-ES",{day:"numeric",month:"short"})+" a las "+d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+    $("newsLast").textContent="Última actualización: "+d.toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"})+" a las "+d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
   }else $("newsLast").style.display="none";
   renderNewsOut();
+}
+function newsItemHTML(item){
+  const topic=newsTopicOf(item);
+  const topicName=item.topicName||(topic?topic.name:item.topic||"Novedades");
+  const topicEmoji=topic?topic.emoji:"📰";
+  const topicColor=topic?topic.color:"#0369A1";
+  const d=parseNewsDate(item.date);
+  const dateTxt=d?d.toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"}):"";
+  const url=typeof item.url==="string"?item.url.trim():"";
+  const hasUrl=/^https?:\/\//i.test(url);
+  let h='<article class="news-item">';
+  h+='<div class="news-meta"><span class="news-topic" style="background:'+topicColor+'">'+topicEmoji+" "+esc(topicName)+"</span>";
+  if(item.source)h+='<span class="news-source">'+esc(item.source)+"</span>";
+  if(dateTxt)h+='<span class="news-date">'+esc(dateTxt)+"</span>";
+  h+="</div>";
+  h+="<h3>"+esc(item.title||"Novedad")+"</h3>";
+  if(item.summary)h+='<p class="news-summary">'+esc(item.summary)+"</p>";
+  if(hasUrl)h+='<a class="news-link" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Leer en la fuente <span aria-hidden="true">↗</span></a>';
+  h+="</article>";
+  return h;
 }
 function renderNewsOut(){
   const out=$("newsOut");
@@ -1866,11 +1911,16 @@ function renderNewsOut(){
     return;
   }
   if(state.newsSearching){
-    out.innerHTML='<div class="empty-box"><p class="e">🔎</p><p class="t">Buscando novedades…</p><p class="d">Estoy buscando en la web las novedades recientes de tus temas. Tarda un poco: esta misma lista se irá llenando sola en cuanto lleguen.</p></div>';
+    out.innerHTML='<div class="empty-box"><p class="e">🔎</p><p class="t">Cargando novedades…</p><p class="d">Estoy cargando las novedades recientes de tus temas. Tarda un poco: esta misma lista se irá llenando sola en cuanto lleguen.</p></div>';
     return;
   }
-  out.innerHTML='<div class="empty-box"><p class="e">🗞️</p><p class="t">Todavía no hay novedades guardadas</p><p class="d">Pulsa «Actualizar» para buscar ahora las novedades recientes de tus temas en la web.</p><button class="btn-accent" id="newsSearchBtn">Buscar novedades</button></div>';
-  const b=$("newsSearchBtn"); if(b)b.addEventListener("click",refreshNews);
+  const filtered=(Array.isArray(state.newsItems)?state.newsItems:[]).filter(it=>it&&state.newsTopics.has(it.topic));
+  if(!filtered.length){
+    out.innerHTML='<div class="empty-box"><p class="e">🗞️</p><p class="t">Todavía no hay novedades guardadas</p><p class="d">Pulsa «Actualizar» para buscar ahora las novedades recientes de tus temas en la web.</p><button class="btn-accent" id="newsSearchBtn">Buscar novedades</button></div>';
+    const b=$("newsSearchBtn"); if(b)b.addEventListener("click",refreshNews);
+    return;
+  }
+  out.innerHTML=filtered.map(newsItemHTML).join("");
 }
 $("topicChips").addEventListener("click",e=>{
   const b=e.target.closest("[data-topic]");if(!b)return;
@@ -1878,19 +1928,40 @@ $("topicChips").addEventListener("click",e=>{
   state.newsTopics.has(id)?state.newsTopics.delete(id):state.newsTopics.add(id);
   renderNewsTopics();
 });
-function refreshNews(){
-  if(state.newsTopics.size===0){toast("Elige al menos un tema para ver sus novedades");return}
+async function loadNews(manual){
   if(state.newsSearching)return;
   state.newsSearching=true;
-  $("newsRefresh").textContent="Buscando…";
-  toast("Buscando novedades de tus temas…");
+  $("newsRefresh").textContent="Cargando…";
   renderNewsTopics();
-  setTimeout(()=>{
-    state.newsSearching=false;state.newsLast=new Date();
-    $("newsRefresh").textContent="↻ Actualizar";
-    renderNewsTopics();
-    toast("Búsqueda terminada: sin novedades nuevas de tus temas");
-  },1600);
+  let ok=false;
+  try{
+    const res=await fetch("novedades.json"+(manual?"?t="+Date.now():""),{cache:"no-store"});
+    if(!res||!res.ok)throw new Error("novedades.json no disponible");
+    const data=await res.json();
+    const items=Array.isArray(data&&data.items)?data.items:[];
+    state.newsItems=items.filter(it=>it&&typeof it==="object").slice().sort((a,b)=>{
+      const da=parseNewsDate(a.date), db=parseNewsDate(b.date);
+      return (db?db.getTime():0)-(da?da.getTime():0);
+    });
+    const gen=parseNewsDate(data&&data.generatedAt);
+    state.newsLast=gen||null;
+    state.newsLoaded=true;
+    ok=true;
+  }catch(err){
+    if(!state.newsLoaded){
+      state.newsItems=[];
+      state.newsLast=null;
+    }
+    ok=false;
+  }
+  state.newsSearching=false;
+  $("newsRefresh").textContent="↻ Actualizar";
+  renderNewsTopics();
+  if(manual&&ok)toast("Novedades actualizadas");
+}
+function refreshNews(){
+  if(state.newsTopics.size===0){toast("Elige al menos un tema para ver sus novedades");return}
+  loadNews(true);
 }
 $("newsRefresh").addEventListener("click",refreshNews);
 
@@ -3037,6 +3108,7 @@ renderPlan();
 renderCalendar();
 renderLaws();
 renderNewsTopics();
+loadNews(false);
 renderSounds();
 paintPlayer();
 renderSearch();
