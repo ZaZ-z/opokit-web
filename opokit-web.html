@@ -1109,10 +1109,23 @@ input[type="range"]{background:none;background-color:transparent;box-shadow:none
         </section>
 
         <h2 class="aj-sec">Cuenta</h2>
-        <section class="card anim-rise" style="--d:70ms" aria-label="Iniciar sesión con Google">
-          <a class="google-btn" href="https://accounts.google.com/" target="_blank" rel="noopener" id="googleBtn"><span aria-hidden="true" style="font-family:var(--font-display);font-weight:800"><span style="color:#4285F4">G</span></span><span id="googleBtnTxt">Iniciar sesión con Google</span></a>
-          <p class="news-desc" style="margin-top:12px">Se abre la página oficial de Google (accounts.google.com) para que inicies sesión con tu cuenta. Opokit no ve ni guarda tu contraseña de Google.</p>
+        <section class="card anim-rise" style="--d:70ms" aria-label="Tu cuenta de Opokit">
+          <button type="button" class="google-btn" id="googleBtn"><span aria-hidden="true" style="font-family:var(--font-display);font-weight:800"><span style="color:#4285F4">G</span></span><span id="googleBtnTxt">Continuar con Google</span></button>
+          <p class="news-desc" style="margin-top:12px">Inicia sesión con Google o con tu correo y una contraseña. Al entrar, tus objetivos, notas, temas, tarjetas, favoritos y ajustes se guardan en tu cuenta (Firestore) y se sincronizan en todos tus dispositivos. Sin sesión, todo sigue funcionando y se queda solo en este dispositivo.</p>
           <div id="googleLinked"></div>
+          <details style="margin-top:14px;text-align:left">
+            <summary style="font-size:13px;font-weight:700;cursor:pointer">Si Firebase rechaza el guardado, pega estas reglas en Firestore</summary>
+            <p class="news-desc" style="margin-top:8px">En la consola de Firebase, entra en Firestore Database → pestaña Rules, pega este texto y pulsa Publish. Con estas reglas, cada usuario solo puede leer y guardar sus propios datos.</p>
+            <pre id="firestoreRules" style="white-space:pre-wrap;word-break:break-word;font-size:11.5px;line-height:1.5;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0 0;text-align:left">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read, write: if request.auth != null &amp;&amp; request.auth.uid == userId;
+    }
+  }
+}</pre>
+            <button type="button" class="btn-ghost" id="rulesCopy" style="margin-top:10px;padding:10px 16px">Copiar las reglas</button>
+          </details>
         </section>
 
         <h2 class="aj-sec">Accesos rápidos</h2>
@@ -1252,6 +1265,10 @@ input[type="range"]{background:none;background-color:transparent;box-shadow:none
   <audio id="audioEl" loop preload="none"></audio>
 </div><!-- /#appRoot -->
 
+<!-- Firebase (proyecto opokit-19daa): Authentication + Firestore, compilación clásica -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -2918,33 +2935,37 @@ $("quickSettings").addEventListener("click",e=>{
   renderQuickSettings();
   toast("Acceso rápido actualizado");
 });
-/* Cuenta de Google (vinculación en esta visita) */
+/* Cuenta (Firebase Authentication: Google o correo y contraseña) */
 function renderGoogle(){
   const linked=$("googleLinked");
-  if(state.googleEmail){
-    $("googleBtnTxt").textContent="Continuar con Google";
-    $("profileDesc").innerHTML="Conectado/a con Google como <strong style='color:var(--text)'>"+esc(state.googleEmail)+"</strong>. Tus notas, sesiones y ajustes se siguen guardando en este móvil.";
-    linked.innerHTML='<div class="link-row"><span class="em"><span>Cuenta vinculada en este móvil</span><b>'+esc(state.googleEmail)+'</b></span><button class="unlink" id="googleUnlink">Desvincular</button></div>';
-    $("googleUnlink").addEventListener("click",()=>{
-      state.googleEmail="";renderGoogle();toast("Cuenta de Google desvinculada de este móvil");
-    });
+  const user=window.fbUser||null;
+  if(user){
+    state.googleEmail=user.email||"";
+    $("googleBtnTxt").textContent="Cerrar sesión";
+    $("profileDesc").innerHTML="Has iniciado sesión como <strong style='color:var(--text)'>"+esc(user.displayName?user.displayName+" · ":"")+esc(user.email||"")+"</strong>. Tus objetivos, notas, temas y ajustes se guardan en tu cuenta y se sincronizan en tus dispositivos.";
+    linked.innerHTML='<div class="link-row"><span class="em"><span>Sesión iniciada</span><b>'+esc(user.email||"")+'</b></span><button class="unlink" id="googleUnlink">Cerrar sesión</button></div>'
+      +'<p class="news-desc" id="syncStatus" role="status" style="margin-top:10px">'+esc(window.fbSyncMsg||"Conectado/a. Todo se guarda automáticamente en tu cuenta.")+'</p>';
+    $("googleUnlink").addEventListener("click",()=>{if(window.fbSignOut)window.fbSignOut()});
   }else{
-    $("googleBtnTxt").textContent="Iniciar sesión con Google";
-    $("profileDesc").textContent="Tus notas, sesiones y ajustes se guardan en este móvil. Si quieres, vincula tu cuenta de Google abajo.";
-    linked.innerHTML='<button class="btn-ghost" id="googleLinkStart" style="width:100%;margin-top:10px;border:0;color:var(--accent);font-weight:700">Ya he iniciado sesión · Vincular mi correo</button>';
-    $("googleLinkStart").addEventListener("click",()=>{
-      linked.innerHTML='<label style="display:block;margin-top:6px"><span style="font-size:12px;font-weight:700;color:var(--dim)">CORREO DE TU CUENTA DE GOOGLE</span><input type="email" id="googleEmailIn" placeholder="tunombre@gmail.com" autocomplete="email" style="margin-top:4px;width:100%;border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface)"></label><p id="googleErr" style="display:none;color:#DC2626;font-size:13px;margin:6px 0 0"></p><div class="form-row"><button class="btn-accent" id="googleSave">Vincular este correo</button><button class="btn-ghost" id="googleCancel">Cancelar</button></div>';
-      $("googleSave").addEventListener("click",()=>{
-        const v=$("googleEmailIn").value.trim();
-        if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){$("googleErr").style.display="block";$("googleErr").textContent="Escribe un correo válido, con su @ y su dominio.";return}
-        state.googleEmail=v;renderGoogle();toast("Cuenta vinculada: "+v);
-      });
-      $("googleCancel").addEventListener("click",renderGoogle);
-      setTimeout(()=>$("googleEmailIn").focus(),60);
-    });
+    state.googleEmail="";
+    $("googleBtnTxt").textContent="Continuar con Google";
+    $("profileDesc").textContent="Tus notas, sesiones y ajustes se guardan solo en este dispositivo. Inicia sesión abajo para guardarlos en tu cuenta y llevarlos contigo a cualquier dispositivo.";
+    linked.innerHTML='<div style="margin-top:14px;border-top:1px solid var(--border);padding-top:14px">'
+      +'<label style="display:block"><span style="font-size:12px;font-weight:700;color:var(--dim)">CORREO</span><input type="email" id="authEmail" placeholder="tunombre@correo.com" autocomplete="email" style="margin-top:4px;width:100%;border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface)"></label>'
+      +'<label style="display:block;margin-top:10px"><span style="font-size:12px;font-weight:700;color:var(--dim)">CONTRASEÑA</span><input type="password" id="authPass" placeholder="Tu contraseña (mínimo 6 caracteres)" autocomplete="current-password" style="margin-top:4px;width:100%;border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface)"></label>'
+      +'<p id="authErr" style="display:none;color:#DC2626;font-size:13px;margin:8px 0 0;text-align:left"></p>'
+      +'<div class="form-row"><button class="btn-accent" id="authLogin">Entrar</button><button class="btn-ghost" id="authRegister">Crear cuenta</button></div>'
+      +'<p class="news-desc" style="margin-top:10px">¿Primera vez? Pulsa «Crear cuenta» con tu correo y una contraseña. Si ya tienes cuenta, pulsa «Entrar».</p></div>';
+    $("authLogin").addEventListener("click",()=>{if(window.fbEmailAuth)window.fbEmailAuth("login")});
+    $("authRegister").addEventListener("click",()=>{if(window.fbEmailAuth)window.fbEmailAuth("register")});
+    $("authPass").addEventListener("keydown",e=>{if(e.key==="Enter"&&window.fbEmailAuth)window.fbEmailAuth("login")});
   }
 }
-$("googleBtn").addEventListener("click",()=>toast("Abriendo el inicio de sesión de Google…"));
+$("googleBtn").addEventListener("click",()=>{
+  if(window.fbUser){if(window.fbSignOut)window.fbSignOut()}
+  else if(window.fbSignInGoogle)window.fbSignInGoogle();
+  else toast("Conectando con Firebase… inténtalo en un momento");
+});
 $("foxThemeBtn").addEventListener("click",()=>{setPastel("zorro");toast("Tema del zorro aplicado 🦊")});
 
 /* ================= INICIO: cabecera, zorro y accesos ================= */
@@ -3034,6 +3055,198 @@ cuentaSyncFromInputs();paintCuenta();
 calcPaint();
 paintStats();
 applyLayout();
+</script>
+<script>
+"use strict";
+/* ================= FIREBASE · opokit-19daa =================
+   Login con Google y con correo/contraseña (Firebase Authentication)
+   y guardado automático de los datos del usuario en Firestore:
+   documento users/{uid} con todo su estado de Opokit. */
+const firebaseConfig={
+  apiKey:"AIzaSyAXi5Ag5JaKNONvjxUrx6ov98J_Mc2bSq4",
+  authDomain:"opokit-19daa.firebaseapp.com",
+  projectId:"opokit-19daa",
+  storageBucket:"opokit-19daa.firebasestorage.app",
+  messagingSenderId:"902621136689",
+  appId:"1:902621136689:web:6e89e696aa2bffc2919210"
+};
+window.fbUser=null;
+window.fbSyncMsg="";
+let fbAuth=null, fbDb=null, fbReady=false, fbApplying=false, fbLastJson="", fbSaveTimer=null;
+
+function fbSetStatus(msg){
+  window.fbSyncMsg=msg;
+  const el=document.getElementById("syncStatus");
+  if(el)el.textContent=msg;
+}
+window.fbAuthError=function(msg){
+  const e=document.getElementById("authErr");
+  if(e){e.style.display="block";e.textContent=msg}
+  else toast(msg);
+};
+function fbErrMsg(err){
+  const code=err&&err.code?err.code:"";
+  switch(code){
+    case "auth/invalid-email": return "Ese correo no tiene un formato válido.";
+    case "auth/invalid-credential": case "auth/user-not-found": case "auth/wrong-password":
+      return "Correo o contraseña incorrectos. Si es tu primera vez, pulsa «Crear cuenta».";
+    case "auth/email-already-in-use": return "Ya hay una cuenta con ese correo. Pulsa «Entrar» con tu contraseña.";
+    case "auth/weak-password": return "La contraseña debe tener al menos 6 caracteres.";
+    case "auth/user-disabled": return "Esta cuenta está desactivada en Firebase.";
+    case "auth/too-many-requests": return "Demasiados intentos seguidos. Espera un poco y vuelve a intentarlo.";
+    case "auth/network-request-failed": return "Sin conexión con Firebase. Revisa tu internet e inténtalo de nuevo.";
+    case "auth/unauthorized-domain": return "Este sitio no está autorizado en Firebase: en la consola, ve a Authentication → Settings → Authorized domains y añade el dominio de esta página.";
+    case "auth/popup-closed-by-user": return "Has cerrado la ventana de Google antes de terminar. Inténtalo de nuevo.";
+    case "auth/operation-not-allowed": return "Ese método de acceso no está activado en Firebase Authentication (Google y Email/Password).";
+    default: return "No se ha podido completar la operación ("+(code||"error desconocido")+").";
+  }
+}
+function fbSnapshot(){
+  return {
+    plan:state.plan, examDate:state.examDate, topics:state.topics, notes:state.notes,
+    lawFavs:Array.from(state.lawFavs), newsTopics:Array.from(state.newsTopics),
+    quickTargets:state.quickTargets, mode:state.mode, pastel:state.pastel,
+    foxUnlocked:state.foxUnlocked, stats:state.stats,
+    cards:fc.cards, baremo:{rows:baremo.rows, merits:baremo.merits},
+    calcHist:calcHist, volume:player.volume
+  };
+}
+function fbApply(d){
+  fbApplying=true;
+  try{
+    if(d.plan)state.plan=d.plan;
+    if(typeof d.examDate==="string")state.examDate=d.examDate;
+    if(Array.isArray(d.topics))state.topics=d.topics;
+    if(Array.isArray(d.notes))state.notes=d.notes;
+    state.lawFavs=new Set(Array.isArray(d.lawFavs)?d.lawFavs:[]);
+    state.newsTopics=new Set(Array.isArray(d.newsTopics)&&d.newsTopics.length?d.newsTopics:["laboral"]);
+    if(d.quickTargets)state.quickTargets=d.quickTargets;
+    if(d.stats)state.stats=d.stats;
+    state.foxUnlocked=!!d.foxUnlocked;
+    document.getElementById("foxThemeSec").style.display=state.foxUnlocked?"block":"none";
+    if(Array.isArray(d.cards))fc.cards=d.cards;
+    if(d.baremo){if(Array.isArray(d.baremo.rows)&&d.baremo.rows.length)baremo.rows=d.baremo.rows; if(Array.isArray(d.baremo.merits))baremo.merits=d.baremo.merits}
+    if(Array.isArray(d.calcHist))calcHist=d.calcHist;
+    if(typeof d.volume==="number"){player.volume=d.volume;audio.volume=d.volume;const pv=document.getElementById("pbVolume");if(pv){pv.value=Math.round(d.volume*100);document.getElementById("pbVolPct").textContent=Math.round(d.volume*100)+"%"}}
+    let mx=uid;
+    const scan=a=>{(a||[]).forEach(x=>{if(x&&typeof x.id==="number"&&x.id>=mx)mx=x.id+1})};
+    Object.keys(state.plan).forEach(k=>scan(state.plan[k]));
+    scan(state.topics); scan(state.notes); scan(fc.cards);
+    uid=mx;
+    if(d.mode)setMode(d.mode);
+    if(d.pastel)setPastel(d.pastel);
+    renderPlan(); renderCalendar(); renderLaws(); renderNewsTopics(); renderNotes();
+    renderTemas(); renderTemarioCard(); renderTests(); renderBaremo();
+    renderQuickSettings(); paintStats(); renderCalcHist();
+  }catch(e){}
+  fbLastJson=JSON.stringify(fbSnapshot());
+  fbApplying=false;
+}
+function fbSave(){
+  if(!window.fbUser||!fbDb||!fbReady||fbApplying)return;
+  const snap=fbSnapshot();
+  const j=JSON.stringify(snap);
+  if(j===fbLastJson)return;
+  fbSetStatus("Guardando en tu cuenta…");
+  fbDb.collection("users").doc(window.fbUser.uid)
+    .set({data:snap, updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
+    .then(()=>{fbLastJson=j;fbSetStatus("Guardado en tu cuenta ✓ · "+new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}))})
+    .catch(err=>{
+      if(err&&err.code==="permission-denied")fbSetStatus("Firebase ha rechazado el guardado (permission-denied): pega en Firestore las reglas que tienes justo aquí abajo y vuelve a intentarlo.");
+      else fbSetStatus("No se ha podido guardar. Revisa tu conexión e inténtalo de nuevo.");
+    });
+}
+function fbScheduleSave(){
+  if(!window.fbUser||!fbReady||fbApplying)return;
+  clearTimeout(fbSaveTimer);
+  fbSaveTimer=setTimeout(fbSave,900);
+}
+setInterval(()=>{
+  if(window.fbUser&&fbReady&&!fbApplying&&JSON.stringify(fbSnapshot())!==fbLastJson)fbScheduleSave();
+},2000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")fbSave()});
+window.addEventListener("beforeunload",()=>{fbSave()});
+
+window.fbSignInGoogle=function(){
+  if(!fbAuth){toast("Firebase todavía se está conectando…");return}
+  const prov=new firebase.auth.GoogleAuthProvider();
+  fbAuth.signInWithPopup(prov).catch(err=>{
+    if(err&&(err.code==="auth/popup-blocked"||err.code==="auth/operation-not-supported-in-this-environment"||err.code==="auth/cancelled-popup-request")){
+      fbAuth.signInWithRedirect(prov);
+    }else{
+      window.fbAuthError(fbErrMsg(err));
+    }
+  });
+};
+window.fbEmailAuth=function(mode){
+  if(!fbAuth){toast("Firebase todavía se está conectando…");return}
+  const emEl=document.getElementById("authEmail"), pwEl=document.getElementById("authPass");
+  const em=emEl?emEl.value.trim():"", pw=pwEl?pwEl.value:"";
+  if(!em||!pw){window.fbAuthError("Escribe tu correo y tu contraseña.");return}
+  const p=mode==="register"
+    ? fbAuth.createUserWithEmailAndPassword(em,pw)
+    : fbAuth.signInWithEmailAndPassword(em,pw);
+  p.catch(err=>window.fbAuthError(fbErrMsg(err)));
+};
+window.fbSignOut=function(){
+  if(!fbAuth)return;
+  fbReady=false;
+  fbAuth.signOut().then(()=>toast("Sesión cerrada. Tus datos quedan guardados en tu cuenta.")).catch(()=>{});
+};
+
+(function fbInit(){
+  const copyBtn=document.getElementById("rulesCopy");
+  if(copyBtn)copyBtn.addEventListener("click",()=>{
+    const txt=document.getElementById("firestoreRules").textContent;
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(()=>toast("Reglas copiadas ✓")).catch(()=>toast("No se ha podido copiar; selecciónalas a mano"));
+    else toast("Copia las reglas seleccionándolas a mano");
+  });
+  if(typeof firebase==="undefined"){
+    window.fbSyncMsg="No se ha podido cargar Firebase (sin conexión). La app funciona igual, pero sin cuenta ni guardado en la nube.";
+    return;
+  }
+  try{
+    firebase.initializeApp(firebaseConfig);
+    fbAuth=firebase.auth();
+    fbDb=firebase.firestore();
+  }catch(e){
+    window.fbSyncMsg="No se ha podido iniciar Firebase. La app funciona igual, pero sin cuenta ni guardado en la nube.";
+    return;
+  }
+  fbAuth.getRedirectResult().catch(err=>{if(err&&err.code)window.fbAuthError(fbErrMsg(err))});
+  fbAuth.onAuthStateChanged(user=>{
+    window.fbUser=user||null;
+    if(user){
+      fbReady=false;
+      fbSetStatus("Cargando tus datos desde tu cuenta…");
+      renderGoogle();
+      fbDb.collection("users").doc(user.uid).get()
+        .then(doc=>{
+          const data=doc.exists&&doc.data()?doc.data().data:null;
+          if(data){
+            fbApply(data);
+            fbReady=true;
+            fbSetStatus("Datos cargados desde tu cuenta ✓. Todo lo que hagas se guarda automáticamente.");
+          }else{
+            fbReady=true;
+            fbLastJson="";
+            fbSave();
+            fbSetStatus("Cuenta lista: a partir de ahora todo se guarda en tu cuenta.");
+          }
+          toast("Sesión iniciada: "+(user.email||""));
+        })
+        .catch(err=>{
+          fbReady=true;
+          if(err&&err.code==="permission-denied")fbSetStatus("Firebase ha rechazado la lectura de tus datos (permission-denied): pega en Firestore las reglas que tienes justo aquí abajo.");
+          else fbSetStatus("Has iniciado sesión, pero no se han podido cargar tus datos. Revisa tu conexión.");
+          renderGoogle();
+        });
+    }else{
+      fbReady=false;
+      renderGoogle();
+    }
+  });
+})();
 </script>
 </body>
 </html>
