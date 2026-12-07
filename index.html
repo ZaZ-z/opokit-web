@@ -1502,7 +1502,7 @@ function go(view){
   state.view=view;
   document.querySelectorAll(".plan-form").forEach(f=>{if(f.id!=="planForm"&&f.id!=="calForm")return});
   applyLayout();
-  if(view==="novedades"&&!state.newsLoaded&&!state.newsSearching)loadNews(false);
+  if(view==="novedades")loadNews(false);
   const scr=$("screen-"+view);
   if(scr){
     if(NAV_TABS.includes(view)&&NAV_TABS.includes(from)){
@@ -1895,7 +1895,11 @@ $("lawsOut").addEventListener("click",e=>{
    Las novedades se cargan desde novedades.json, en la raíz de la web
    (junto a index.html): {generatedAt, sources, items:[{id,title,summary,
    url,source,date,topic,topicName}]}. Se muestran solo las de los temas
-   elegidos, ordenadas por fecha de más reciente a más antigua. Si el
+   elegidos, ordenadas por fecha de más reciente a más antigua y solo las
+   de los últimos 7 días. Cada vez que se entra en la pestaña se vuelve a
+   pedir el archivo al servidor con anti-caché (?t= y cache no-store),
+   aunque ya se hubiera cargado antes en la misma sesión, para que las
+   novedades salgan al día sin tener que pulsar «Actualizar». Si el
    archivo no se puede cargar, se muestra el mensaje vacío de siempre. */
 function parseNewsDate(v){
   if(!v)return null;
@@ -1944,14 +1948,18 @@ function renderNewsOut(){
     out.innerHTML='<div class="empty-box"><p class="e">📰</p><p class="t">Elige al menos un tema</p><p class="d">Marca arriba los temas que te interesen y aquí aparecerán sus novedades: legislación nueva, convocatorias y noticias.</p></div>';
     return;
   }
-  if(state.newsSearching){
+  const weekAgo=Date.now()-7*24*60*60*1000;
+  const filtered=(Array.isArray(state.newsItems)?state.newsItems:[]).filter(it=>{
+    if(!it||!state.newsTopics.has(it.topic))return false;
+    const d=parseNewsDate(it.date);
+    return !d||d.getTime()>=weekAgo;
+  });
+  if(state.newsSearching&&!filtered.length){
     out.innerHTML='<div class="empty-box"><p class="e">🔎</p><p class="t">Cargando novedades…</p><p class="d">Estoy cargando las novedades recientes de tus temas. Tarda un poco: esta misma lista se irá llenando sola en cuanto lleguen.</p></div>';
     return;
   }
-  const filtered=(Array.isArray(state.newsItems)?state.newsItems:[]).filter(it=>it&&state.newsTopics.has(it.topic));
   if(!filtered.length){
-    out.innerHTML='<div class="empty-box"><p class="e">🗞️</p><p class="t">Todavía no hay novedades guardadas</p><p class="d">Pulsa «Actualizar» para buscar ahora las novedades recientes de tus temas en la web.</p><button class="btn-accent" id="newsSearchBtn">Buscar novedades</button></div>';
-    const b=$("newsSearchBtn"); if(b)b.addEventListener("click",refreshNews);
+    out.innerHTML='<div class="empty-box"><p class="e">🗞️</p><p class="t">Sin novedades recientes</p><p class="d">No hay novedades de esos temas en los últimos 7 días. Cuando se publique algo nuevo, aparecerá aquí automáticamente al entrar en la pestaña.</p></div>';
     return;
   }
   out.innerHTML=filtered.map(newsItemHTML).join("");
@@ -1969,7 +1977,7 @@ async function loadNews(manual){
   renderNewsTopics();
   let ok=false;
   try{
-    const res=await fetch("novedades.json"+(manual?"?t="+Date.now():""),{cache:"no-store"});
+    const res=await fetch("novedades.json?t="+Date.now(),{cache:"no-store"});
     if(!res||!res.ok)throw new Error("novedades.json no disponible");
     const data=await res.json();
     const items=Array.isArray(data&&data.items)?data.items:[];
