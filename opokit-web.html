@@ -150,10 +150,10 @@ h1,h2,h3{font-family:var(--font-display)}
 .ctl-btn:disabled{opacity:.4}
 .ctl-main{width:40px;height:40px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 10px rgba(26,35,58,.25)}
 .tabrow{display:flex;align-items:stretch;gap:10px}
-#tabbar{pointer-events:auto;flex:1;min-width:0;border-radius:999px;padding:6px}
+#tabbar{pointer-events:auto;flex:1;min-width:0;border-radius:999px;padding:6px;touch-action:none}
 #tabbar .tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
 .nav-indicator{position:absolute;top:0;bottom:0;left:0;width:calc((100% - 6px)/4);border-radius:9999px;pointer-events:none;transition:transform .38s var(--ease-ios),opacity .3s ease;will-change:transform}
-.tabbtn{position:relative;z-index:1;min-height:56px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:999px;font-size:11px;line-height:1;color:var(--dim);font-weight:500}
+.tabbtn{position:relative;z-index:1;min-height:56px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:999px;font-size:11px;line-height:1;color:var(--dim);font-weight:500;touch-action:none}
 .tabbtn .tic{height:32px;display:flex;align-items:center;justify-content:center;transition:transform .3s ease;color:#000}
 .tabbtn.active{font-weight:700;color:var(--accent)}
 .tabbtn.active .tic{transform:scale(1.1)}
@@ -1502,7 +1502,7 @@ function go(view){
   state.view=view;
   document.querySelectorAll(".plan-form").forEach(f=>{if(f.id!=="planForm"&&f.id!=="calForm")return});
   applyLayout();
-  if(view==="novedades"&&!state.newsLoaded&&!state.newsSearching)loadNews(false);
+  if(view==="novedades")loadNews(false);
   const scr=$("screen-"+view);
   if(scr){
     if(NAV_TABS.includes(view)&&NAV_TABS.includes(from)){
@@ -1552,7 +1552,9 @@ function paintBars(){
   document.documentElement.style.setProperty("--bars-pad",pad+"px");
   $("appRoot").style.setProperty("--bars-pad",pad+"px");
 }
-document.querySelectorAll(".tabbtn").forEach(b=>b.addEventListener("click",()=>go(b.dataset.tab)));
+/* Tras un barrido sobre la barra se suprime el clic 400 ms para no reactivar la pestaña inicial */
+let tabSuppressClickUntil=0;
+document.querySelectorAll(".tabbtn").forEach(b=>b.addEventListener("click",()=>{if(Date.now()<tabSuppressClickUntil)return;go(b.dataset.tab)}));
 $("searchPillBtn").addEventListener("click",()=>go("busqueda"));
 document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>go("inicio")));
 $("ajustesClose").addEventListener("click",()=>go("inicio"));
@@ -1570,12 +1572,44 @@ window.addEventListener("resize",applyLayout);
       if(i>=0){const n=Math.min(3,Math.max(0,i+(dx<0?1:-1)));if(n!==i)go(NAV_TABS[n])}
     }
   },{passive:true});
-  const tb=$("tabbar"); let tx=null;
-  tb.addEventListener("touchstart",e=>{tx=e.touches[0].clientX},{passive:true});
-  tb.addEventListener("touchend",e=>{
-    if(tx===null)return; const dx=e.changedTouches[0].clientX-tx; tx=null;
-    if(Math.abs(dx)>28){const i=NAV_TABS.indexOf(state.view);if(i>=0){const n=Math.min(3,Math.max(0,i+(dx<0?1:-1)));if(n!==i)go(NAV_TABS[n])}}
+  /* Barrido sobre la barra entera (igual que en la app): al deslizar el dedo,
+     la pestaña que queda bajo el dedo se activa al momento y la píldora la sigue
+     con su transición de 0,38 s. La barra no se mueve; Buscar queda fuera. */
+  const tb=$("tabbar"), tabsBox=tb.querySelector(".tabs");
+  let pId=null,pSX=0,pSY=0,pT0=0,pStart=-1,scrubbing=false;
+  const idxFromX=x=>{
+    const r=tabsBox.getBoundingClientRect();
+    if(!r.width)return -1;
+    return Math.min(3,Math.max(0,Math.floor((x-r.left)/r.width*4)));
+  };
+  tb.addEventListener("pointerdown",e=>{
+    pId=e.pointerId;pSX=e.clientX;pSY=e.clientY;pT0=Date.now();
+    pStart=NAV_TABS.indexOf(state.view);scrubbing=false;
   },{passive:true});
+  window.addEventListener("pointermove",e=>{
+    if(pId===null||e.pointerId!==pId)return;
+    const dx=e.clientX-pSX, dy=e.clientY-pSY;
+    if(!scrubbing){
+      if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy))scrubbing=true; else return;
+    }
+    const i=idxFromX(e.clientX);
+    if(i>=0&&NAV_TABS[i]!==state.view)go(NAV_TABS[i]);
+  },{passive:true});
+  const endScrub=e=>{
+    if(pId===null||e.pointerId!==pId)return;
+    if(scrubbing){
+      /* Flick: gesto muy breve de al menos 48 px al soltar → una sola pestaña */
+      const dx=e.clientX-pSX, dt=Date.now()-pT0, cur=NAV_TABS.indexOf(state.view);
+      if(dt<300&&Math.abs(dx)>=48&&pStart>=0&&cur===pStart){
+        const n=Math.min(3,Math.max(0,pStart+(dx<0?1:-1)));
+        if(n!==pStart)go(NAV_TABS[n]);
+      }
+      tabSuppressClickUntil=Date.now()+400;
+    }
+    pId=null;scrubbing=false;
+  };
+  window.addEventListener("pointerup",endScrub,{passive:true});
+  window.addEventListener("pointercancel",endScrub,{passive:true});
 })();
 /* Deslizar hacia abajo en una herramienta la cierra (vuelve a Inicio) */
 (function(){
@@ -1861,7 +1895,11 @@ $("lawsOut").addEventListener("click",e=>{
    Las novedades se cargan desde novedades.json, en la raíz de la web
    (junto a index.html): {generatedAt, sources, items:[{id,title,summary,
    url,source,date,topic,topicName}]}. Se muestran solo las de los temas
-   elegidos, ordenadas por fecha de más reciente a más antigua. Si el
+   elegidos, ordenadas por fecha de más reciente a más antigua y solo las
+   de los últimos 7 días. Cada vez que se entra en la pestaña se vuelve a
+   pedir el archivo al servidor con anti-caché (?t= y cache no-store),
+   aunque ya se hubiera cargado antes en la misma sesión, para que las
+   novedades salgan al día sin tener que pulsar «Actualizar». Si el
    archivo no se puede cargar, se muestra el mensaje vacío de siempre. */
 function parseNewsDate(v){
   if(!v)return null;
@@ -1910,14 +1948,18 @@ function renderNewsOut(){
     out.innerHTML='<div class="empty-box"><p class="e">📰</p><p class="t">Elige al menos un tema</p><p class="d">Marca arriba los temas que te interesen y aquí aparecerán sus novedades: legislación nueva, convocatorias y noticias.</p></div>';
     return;
   }
-  if(state.newsSearching){
+  const weekAgo=Date.now()-7*24*60*60*1000;
+  const filtered=(Array.isArray(state.newsItems)?state.newsItems:[]).filter(it=>{
+    if(!it||!state.newsTopics.has(it.topic))return false;
+    const d=parseNewsDate(it.date);
+    return !d||d.getTime()>=weekAgo;
+  });
+  if(state.newsSearching&&!filtered.length){
     out.innerHTML='<div class="empty-box"><p class="e">🔎</p><p class="t">Cargando novedades…</p><p class="d">Estoy cargando las novedades recientes de tus temas. Tarda un poco: esta misma lista se irá llenando sola en cuanto lleguen.</p></div>';
     return;
   }
-  const filtered=(Array.isArray(state.newsItems)?state.newsItems:[]).filter(it=>it&&state.newsTopics.has(it.topic));
   if(!filtered.length){
-    out.innerHTML='<div class="empty-box"><p class="e">🗞️</p><p class="t">Todavía no hay novedades guardadas</p><p class="d">Pulsa «Actualizar» para buscar ahora las novedades recientes de tus temas en la web.</p><button class="btn-accent" id="newsSearchBtn">Buscar novedades</button></div>';
-    const b=$("newsSearchBtn"); if(b)b.addEventListener("click",refreshNews);
+    out.innerHTML='<div class="empty-box"><p class="e">🗞️</p><p class="t">Sin novedades recientes</p><p class="d">No hay novedades de esos temas en los últimos 7 días. Cuando se publique algo nuevo, aparecerá aquí automáticamente al entrar en la pestaña.</p></div>';
     return;
   }
   out.innerHTML=filtered.map(newsItemHTML).join("");
@@ -1935,7 +1977,7 @@ async function loadNews(manual){
   renderNewsTopics();
   let ok=false;
   try{
-    const res=await fetch("novedades.json"+(manual?"?t="+Date.now():""),{cache:"no-store"});
+    const res=await fetch("novedades.json?t="+Date.now(),{cache:"no-store"});
     if(!res||!res.ok)throw new Error("novedades.json no disponible");
     const data=await res.json();
     const items=Array.isArray(data&&data.items)?data.items:[];
