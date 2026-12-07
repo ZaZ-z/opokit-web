@@ -374,7 +374,6 @@ input[type="range"]{background:none;background-color:transparent;box-shadow:none
 .topic-chip{border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700;border:1px solid var(--border);background:var(--surface2);min-height:38px}
 .topic-chip.on{color:#fff;border-color:transparent}
 .last-fetch{font-size:12px;color:var(--dim);margin:12px 0 0;text-align:left}
-.last-fetch-data{font-size:11px;color:var(--dim);margin:2px 0 0;text-align:left}
 .news-item{background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:16px;margin-top:12px;text-align:left}
 .news-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .news-topic{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;color:#fff;line-height:1.5}
@@ -775,7 +774,6 @@ input[type="range"]{background:none;background-color:transparent;box-shadow:none
           <p class="news-desc">Marca los temas que te interesen: verás su legislación nueva, sus convocatorias y sus noticias. Por ejemplo, con «Laboral» recibirás las novedades de legislación laboral y Seguridad Social.</p>
           <div class="topic-chips" id="topicChips" role="group" aria-label="Temas de novedades"></div>
           <p class="last-fetch" id="newsLast" style="display:none"></p>
-          <p class="last-fetch-data" id="newsData" style="display:none"></p>
         </section>
         <div id="newsOut"></div>
         <p class="legal-note">Las novedades se buscan en fuentes oficiales (BOE, SEPE, Seguridad Social, ministerios) y en prensa. El resumen es orientativo: abre siempre la fuente para leer el texto completo y oficial.</p>
@@ -1905,9 +1903,7 @@ $("lawsOut").addEventListener("click",e=>{
    archivo no se puede cargar, se muestra el mensaje vacío de siempre.
    «Última actualización» (state.newsLast) es la hora de la comprobación:
    se pone a la hora actual cada vez que una carga sale bien, al entrar
-   en la pestaña o al pulsar «Actualizar». La fecha de generación del
-   archivo (generatedAt) se guarda aparte en state.newsGenerated y se
-   muestra en pequeño debajo como «Datos generados el …». */
+   en la pestaña o al pulsar «Actualizar». */
 function parseNewsDate(v){
   if(!v)return null;
   const d=new Date(v);
@@ -1927,11 +1923,6 @@ function renderNewsTopics(){
     $("newsLast").style.display="block";
     $("newsLast").textContent="Última actualización: "+d.toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"})+" a las "+d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
   }else $("newsLast").style.display="none";
-  if(state.newsGenerated){
-    const gd=state.newsGenerated;
-    $("newsData").style.display="block";
-    $("newsData").textContent="Datos generados el "+gd.toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"})+" a las "+gd.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
-  }else $("newsData").style.display="none";
   renderNewsOut();
 }
 function newsItemHTML(item){
