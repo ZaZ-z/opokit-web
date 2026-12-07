@@ -25,7 +25,7 @@ const TOPICS = [
 ];
 
 const SKIP = ["anuncio de licitación","anuncio de formalización","formalización de contratos","anuncio de subasta","extracto de la resolución","anuncio de adjudicación","comunidad de regantes","convocatoria de junta","asamblea general","junta general"];
-const MAX_DAYS = 7, MAX_ITEMS = 60;
+const MAX_DAYS = 7, MAX_ITEMS = 150;
 
 const norm = (s) => (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const strip = (s) => (s||"").replace(/<!\[CDATA\[|\]\]>/g,"").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/\s+/g," ").trim();
@@ -52,8 +52,18 @@ async function fetchSource(src){
     const title = tag(xml, "title"), link = tag(xml, "link"), desc = tag(xml, "description");
     if (title.length < 20) continue;
     if (/^[A-ZÁÉÍÓÚÑ\s\-\.\(\)]+$/.test(title)) continue;
-    const pub = (tag(xml, "pubDate") || tag(xml, "dc:date")).replace(/\bCEST\b/, "+0200").replace(/\bCET\b/, "+0100");
-    const date = pub ? new Date(pub) : null;
+    const pubRaw = tag(xml, "pubDate") || tag(xml, "dc:date");
+    const pub = pubRaw.replace(/\bCEST\b/, "+0200").replace(/\bCET\b/, "+0100");
+    let date = pub ? new Date(pub) : null;
+    // La fecha que se muestra es el día de publicación tal como viene en el
+    // feed (p. ej. "Mon, 07 Dec 2026"), no el instante UTC: el BOE publica
+    // a las 00:00 +0100, que en UTC es el día anterior a las 23:00.
+    if (date && !isNaN(date)) {
+      const months = {Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+      const m = pubRaw.match(/(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{4})/) || pubRaw.match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (m && months[m[2]] !== undefined) date = new Date(Date.UTC(+m[3], months[m[2]], +m[1], 12, 0, 0));
+      else if (m) date = new Date(Date.UTC(+m[1], +m[2]-1, +m[3], 12, 0, 0));
+    }
     if (!title || !link || !date || isNaN(date)) continue;
     const found = classify(title + " " + desc);
     if (!found) continue;
@@ -64,13 +74,15 @@ async function fetchSource(src){
   return items;
 }
 const cutoff = Date.now() - MAX_DAYS*24*3600*1000;
+let previous = [];
+try { const { readFileSync } = await import("node:fs"); const prev = JSON.parse(readFileSync("novedades.json", "utf8")); if (Array.isArray(prev.items)) previous = prev.items.filter(it => it && it.url && it.date); console.log("anteriores en novedades.json:", previous.length); } catch { previous = []; }
 let all = [];
 for (const src of SOURCES){
   try { all.push(...await fetchSource(src)); }
   catch (e){ console.error("Error en", src.id, e.message); }
 }
 const seen = new Set();
-all = all.filter(it => { if (new Date(it.date).getTime() < cutoff || seen.has(it.url)) return false; seen.add(it.url); return true; })
+all = [...all, ...previous].filter(it => { if (new Date(it.date).getTime() < cutoff || seen.has(it.url)) return false; seen.add(it.url); return true; })
   .sort((a,b) => new Date(b.date) - new Date(a.date) || b._score - a._score).slice(0, MAX_ITEMS).map(({_score, ...it}) => it);
 const out = { generatedAt: new Date().toISOString(), sources: SOURCES.map(s => s.name), items: all };
 writeFileSync("novedades.json", JSON.stringify(out, null, 2) + "\n", "utf8");
