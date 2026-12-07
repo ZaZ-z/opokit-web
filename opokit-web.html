@@ -181,6 +181,28 @@ h1,h2,h3{font-family:var(--font-display)}
 #playerBar .pb-status{font-size:11px;color:var(--dim);margin-top:4px;line-height:1.35;text-align:left}
 input[type="range"]{background:none;background-color:transparent;box-shadow:none;border:none;min-height:0;height:24px;cursor:pointer;flex:1;min-width:0}
 
+/* ===== Slider Liquid Glass (tempo de Rítmicos y volumen): píldora de cristal en reposo que se abre en lente al arrastrar ===== */
+.lgs{position:relative;display:block;flex:1;min-width:0;height:32px;--lgs-color:#DB2777}
+.lgs input[type="range"]{position:absolute;inset:0;z-index:3;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;flex:none}
+.lgs-track{position:absolute;z-index:1;left:0;right:0;top:50%;height:6px;transform:translateY(-50%);border-radius:999px;background:color-mix(in srgb, var(--text) 15%, transparent);pointer-events:none}
+.lgs-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:var(--lgs-color)}
+.lgs-thumb{position:absolute;z-index:2;top:50%;left:0;width:30px;height:22px;border-radius:999px;transform:translate(-50%,-50%);pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(255,255,255,.78));border:1px solid rgba(255,255,255,.65);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 2px rgba(26,35,58,.14),0 3px 9px rgba(26,35,58,.25);-webkit-backdrop-filter:blur(2px) saturate(170%);backdrop-filter:blur(2px) saturate(170%);will-change:width,height,transform}
+.lgs input:focus-visible ~ .lgs-thumb{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 2px rgba(26,35,58,.14),0 3px 9px rgba(26,35,58,.25),0 0 0 2.5px var(--accent)}
+.lgs-bend{position:absolute;inset:0;border-radius:inherit;overflow:hidden;opacity:0}
+.lgs-bend-track{position:absolute;top:50%;margin-top:-3px;height:6px;border-radius:999px;background:color-mix(in srgb, var(--text) 15%, transparent);will-change:left,transform}
+.lgs-bend-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:var(--lgs-color)}
+.lgs-val{position:relative;z-index:1;font-family:var(--font-display);font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:700;color:var(--text);opacity:0;white-space:nowrap}
+
+/* ===== Botones Liquid Glass: brillo de cristal líquido, fondo desenfocado detrás y tinte translúcido con el color de cada botón (.lg-tinted lo pone el JS) ===== */
+button:not(.sound-card):not(.result-card):not(.temario-card):not(.tool-card):not(.mode-card):not(.pastel-card):not(.cal-day):not(.calc-key):not(.switch):not(.tabbtn):not(.mb-open):not(.scrim):not(.fox-btn):not(.clear):not(#searchPillBtn){
+  -webkit-backdrop-filter:blur(14px) saturate(160%);
+  backdrop-filter:blur(14px) saturate(160%);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.06) 45%,rgba(255,255,255,0) 62%,rgba(26,35,58,.045) 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 2px rgba(26,35,58,.07),0 5px 14px rgba(26,35,58,.09);
+  border-color:color-mix(in srgb, var(--border) 60%, rgba(255,255,255,.55));
+}
+.lg-tinted{background-color:color-mix(in srgb, var(--lgt) 68%, transparent)!important}
+
 /* ===== Cabecera de herramienta (Header de la app) ===== */
 .tool-header{width:100%;max-width:512px;margin:0 auto;padding:12px 16px 4px;display:flex;align-items:center;gap:12px;flex-shrink:0}
 @media (min-width:900px) and (orientation:landscape){ .tool-header{max-width:720px} #screen-calculadora .tool-header{max-width:480px} }
@@ -804,7 +826,7 @@ input[type="range"]{background:none;background-color:transparent;box-shadow:none
             <div style="flex:1;min-width:0">
               <p class="tt" id="tempoTitle">Tempo</p>
               <p class="td" id="tempoDesc">Mueve el deslizador para acelerar o frenar el ritmo de los sonidos rítmicos. Se aplica al momento.</p>
-              <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span aria-hidden="true" style="font-size:14px">🐢</span><input type="range" id="tempoRange" min="50" max="150" step="5" value="100" aria-label="Tempo de los sonidos rítmicos"><span aria-hidden="true" style="font-size:14px">🐇</span><span class="tabular" id="tempoPct" style="font-size:11.5px;font-weight:700;width:36px;text-align:right">100%</span></div>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span aria-hidden="true" style="font-size:14px">🐢</span><span class="lgs" style="--lgs-color:#D97706"><input type="range" id="tempoRange" min="50" max="200" step="5" value="100" aria-label="Tempo de los sonidos rítmicos"><span class="lgs-track"><span class="lgs-fill"></span></span><span class="lgs-thumb" aria-hidden="true"><span class="lgs-bend"><span class="lgs-bend-track"><span class="lgs-bend-fill"></span></span></span><span class="lgs-val">100%</span></span></span><span aria-hidden="true" style="font-size:14px">🐇</span><span class="tabular" id="tempoPct" style="font-size:11.5px;font-weight:700;width:36px;text-align:right">100%</span></div>
             </div>
           </div>
         </section>
@@ -1221,7 +1243,7 @@ service cloud.firestore {
         </div>
         <div class="pb-vol">
           <span aria-hidden="true" style="font-size:15px;flex-shrink:0">🔊</span>
-          <input type="range" id="pbVolume" min="0" max="100" step="1" value="80" aria-label="Volumen de los sonidos" style="accent-color:#DB2777">
+          <span class="lgs" style="--lgs-color:#DB2777"><input type="range" id="pbVolume" min="0" max="100" step="1" value="80" aria-label="Volumen de los sonidos" style="accent-color:#DB2777"><span class="lgs-track"><span class="lgs-fill"></span></span><span class="lgs-thumb" aria-hidden="true"><span class="lgs-bend"><span class="lgs-bend-track"><span class="lgs-bend-fill"></span></span></span><span class="lgs-val">80%</span></span></span>
           <span class="tabular" id="pbVolPct" style="font-size:11.5px;font-weight:700;width:36px;text-align:right;flex-shrink:0">80%</span>
         </div>
         <p class="pb-status" id="pbStatus" role="status">Rotación desactivada: el sonido se repite en bucle.</p>
@@ -2141,6 +2163,135 @@ $("tempoRange").addEventListener("input",e=>{
   if(player.id&&soundSection(player.id)==="ritmicos")audio.playbackRate=player.tempo;
   paintPlayer();
 });
+/* ===== Slider Liquid Glass: la píldora se abre en lente de cristal al mantenerla, se estira con la velocidad y vuelve con muelle al soltar ===== */
+document.querySelectorAll(".lgs").forEach(wrap=>{
+  const input=wrap.querySelector('input[type="range"]');
+  const fill=wrap.querySelector(".lgs-fill");
+  const thumb=wrap.querySelector(".lgs-thumb");
+  const bend=wrap.querySelector(".lgs-bend");
+  const bendTrack=wrap.querySelector(".lgs-bend-track");
+  const bendFill=wrap.querySelector(".lgs-bend-fill");
+  const valEl=wrap.querySelector(".lgs-val");
+  const min=Number(input.min||0), max=Number(input.max||100);
+  const REST_W=30, REST_H=22, OPEN_W=86, OPEN_H=34, INSET=15;
+  let open=0, openV=0, dragging=false, raf=0, lastCx=null, lastT=0, vel=0, stretch=0, lastVal=null, lastW=0;
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+  function centerX(W){const p=(Number(input.value)-min)/((max-min)||1);return INSET+p*(W-2*INSET)}
+  function render(){
+    const W=wrap.clientWidth; if(!W)return;
+    const cx=centerX(W);
+    fill.style.width=cx+"px";
+    const o=Math.max(0,Math.min(1.12,open));
+    const w=REST_W+(OPEN_W-REST_W)*o, h=REST_H+(OPEN_H-REST_H)*o;
+    thumb.style.left=cx+"px";
+    thumb.style.width=w+"px"; thumb.style.height=h+"px";
+    thumb.style.transform="translate(-50%,-50%) scale("+(1+stretch*o)+","+(1-stretch*0.38*o)+")";
+    thumb.style.background="linear-gradient(180deg, rgba(255,255,255,"+(0.94-0.58*o)+"), rgba(255,255,255,"+(0.78-0.60*o)+"))";
+    const bf="blur("+(2+5*o)+"px) saturate(170%)";
+    thumb.style.backdropFilter=bf; thumb.style.webkitBackdropFilter=bf;
+    bend.style.opacity=o;
+    bendTrack.style.width=W+"px";
+    bendTrack.style.left=(-(cx-w/2))+"px";
+    bendTrack.style.transform="scaleY("+(1+1.1*o)+")";
+    bendFill.style.width=cx+"px";
+    valEl.textContent=Math.round(Number(input.value))+"%";
+    valEl.style.opacity=o<0.5?0:Math.min(1,(o-0.5)*2.2);
+    const ac=input.style.accentColor; if(ac)wrap.style.setProperty("--lgs-color",ac);
+    lastVal=Number(input.value); lastW=W;
+  }
+  function frame(now){
+    raf=0;
+    const dt=Math.min(0.05,Math.max(0.001,(now-lastT)/1000)); lastT=now;
+    const W=wrap.clientWidth;
+    if(W){
+      const cx=centerX(W);
+      if(lastCx!==null){const raw=Math.abs(cx-lastCx)/dt; vel+=(raw-vel)*0.4}
+      lastCx=cx;
+    }
+    const targetStretch=dragging?Math.min(0.5,vel/2600):0;
+    stretch+=(targetStretch-stretch)*(dragging?0.35:0.18);
+    vel*=dragging?0.86:0.7;
+    const target=dragging?1:0;
+    if(reduced.matches){open=target;openV=0;stretch=0}
+    else{
+      openV+=((target-open)*240-openV*15)*dt;
+      open+=openV*dt;
+      if(Math.abs(target-open)<0.002&&Math.abs(openV)<0.02){open=target;openV=0}
+    }
+    render();
+    if(dragging||open!==target||Math.abs(openV)>0.001||stretch>0.002)raf=requestAnimationFrame(frame);
+    else lastCx=null;
+  }
+  function kick(){if(!raf){lastT=performance.now();raf=requestAnimationFrame(frame)}}
+  input.addEventListener("pointerdown",()=>{dragging=true;lastCx=null;vel=0;kick()});
+  window.addEventListener("pointerup",()=>{if(dragging){dragging=false;kick()}});
+  window.addEventListener("pointercancel",()=>{if(dragging){dragging=false;kick()}});
+  input.addEventListener("blur",()=>{if(dragging){dragging=false;kick()}});
+  input.addEventListener("input",render);
+  setInterval(()=>{if(Number(input.value)!==lastVal||wrap.clientWidth!==lastW)render()},500);
+  render();
+});
+/* ===== Botones Liquid Glass: tinte de cristal con el color propio de cada botón (se refresca cuando un botón cambia de color) ===== */
+const LG_OFF=".sound-card,.result-card,.temario-card,.tool-card,.mode-card,.pastel-card,.cal-day,.calc-key,.switch,.tabbtn,.mb-open,.scrim,.fox-btn,.clear,#searchPillBtn";
+function lgTintEl(el){
+  if(el.classList.contains("lg-tinted"))el.classList.remove("lg-tinted");
+  const c=getComputedStyle(el).backgroundColor;
+  const m=/^rgba?\(([^)]+)\)$/.exec(c);
+  let on=false;
+  if(m){const p=m[1].split(",").map(v=>parseFloat(v)); if(p.length===3||p[3]===1){if(el.style.getPropertyValue("--lgt")!==c)el.style.setProperty("--lgt",c); on=true}}
+  if(on)el.classList.add("lg-tinted");
+}
+const lgObs=new MutationObserver(()=>lgQueue());
+let lgQueued=false;
+function lgQueue(){if(lgQueued)return;lgQueued=true;requestAnimationFrame(()=>{lgQueued=false;lgTintAll()})}
+function lgTintAll(){
+  lgObs.disconnect();
+  document.querySelectorAll("button").forEach(b=>{if(!b.matches(LG_OFF))lgTintEl(b)});
+  lgObs.observe(document.body,{attributes:true,attributeFilter:["style","class"],subtree:true});
+  lgObs.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme","data-pastel"]});
+}
+lgTintAll();
+/* ===== Botones Liquid Glass: pull — al mantener y arrastrar, el botón sigue un poco al puntero, se estira en la dirección del tirón y vuelve con muelle al soltar ===== */
+(function(){
+  const OFF=".sound-card,.result-card,.temario-card,.tool-card,.mode-card,.pastel-card,.cal-day,.calc-key,.switch,.tabbtn,.mb-open,.scrim,.fox-btn,#searchPillBtn";
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+  let el=null,sx=0,sy=0,pulled=false;
+  document.addEventListener("pointerdown",e=>{
+    if(el||!e.isPrimary||(e.pointerType==="mouse"&&e.button!==0))return;
+    const b=e.target&&e.target.closest?e.target.closest("button"):null;
+    if(!b||b.disabled||b.matches(OFF))return;
+    if(b.getAnimations)b.getAnimations().forEach(a=>a.cancel());
+    b.style.transform="";b.style.zIndex="";
+    el=b;sx=e.clientX;sy=e.clientY;pulled=false;
+  },true);
+  window.addEventListener("pointermove",e=>{
+    if(!el||!e.isPrimary)return;
+    const dx=e.clientX-sx, dy=e.clientY-sy;
+    const d=Math.hypot(dx,dy);
+    if(d<3)return;
+    pulled=true;
+    const follow=Math.min(d*0.32,16);
+    const fx=dx/d*follow, fy=dy/d*follow;
+    const stretch=1+Math.min(d*0.0038,0.17);
+    const squash=1-(stretch-1)*0.45;
+    const ang=Math.atan2(dy,dx)*180/Math.PI;
+    el.style.transform="translate("+fx.toFixed(1)+"px,"+fy.toFixed(1)+"px) rotate("+ang.toFixed(1)+"deg) scale("+stretch.toFixed(3)+","+squash.toFixed(3)+") rotate("+(-ang).toFixed(1)+"deg)";
+    el.style.zIndex="6";
+  },{passive:true});
+  function release(){
+    if(!el)return;
+    const b=el;el=null;
+    if(pulled&&!reduced.matches&&b.animate){
+      const cur=b.style.transform;
+      const anim=b.animate([{transform:cur},{transform:"translate(0px,0px) scale(1,1)"}],{duration:560,easing:"cubic-bezier(.28,1.65,.42,1)"});
+      anim.onfinish=()=>{b.style.transform="";b.style.zIndex=""};
+      anim.oncancel=()=>{b.style.transform="";b.style.zIndex=""};
+    }else{b.style.transform="";b.style.zIndex=""}
+    pulled=false;
+  }
+  window.addEventListener("pointerup",release);
+  window.addEventListener("pointercancel",release);
+})();
 /* Deslizar la mini-barra de sonidos: arriba abre Sonidos; a un lado la elimina */
 (function(){
   const bar=$("soundBar");let sx=null,sy=null;
