@@ -194,7 +194,7 @@ input[type="range"]{background:none;background-color:transparent;box-shadow:none
 /* ===== Inicio ===== */
 .brand-row{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;height:40px}
 .brand{font-family:var(--font-display);font-weight:800;font-size:22px;letter-spacing:.22em;padding-left:.22em;text-align:center;line-height:1}
-#profileBtn{position:absolute;top:10px;right:16px;z-index:25;width:40px;height:40px;border-radius:50%;background:transparent;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:19px;transition:background-color .38s ease}
+#profileBtn{position:absolute;top:8px;right:16px;z-index:25;width:40px;height:40px;border-radius:50%;background:transparent;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:19px;transition:background-color .38s ease}
 #profileBtn.pinned{background:var(--surface)}
 #profileBtn .gear{position:absolute;bottom:-2px;right:-2px;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
 .greet-row{display:flex;align-items:flex-start;gap:12px;margin-top:2px}
@@ -1538,6 +1538,7 @@ function applyLayout(){
   /* Barra del reproductor: solo en Sonidos. Mini-barra de sonidos: fuera de Sonidos */
   $("playerBar").classList.toggle("show",v==="sonidos");
   paintBars();
+  if(window.alignProfileBtn)alignProfileBtn();
 }
 function paintBars(){
   const v=state.view;
@@ -3094,6 +3095,20 @@ $("foxThemeBtn").addEventListener("click",()=>{setPastel("zorro");toast("Tema de
   $("quickDay").textContent=now.getDate();
 })();
 $("inicioScroll").addEventListener("scroll",e=>{$("profileBtn").classList.toggle("pinned",e.currentTarget.scrollTop>14)},{passive:true});
+/* El botón de ajustes forma una sola columna con Calendario, Calculadora y Notas:
+   queda justo encima de Calendario, centrado con él, y con la misma separación
+   de 6 px que hay entre los demás botones de la columna (de ahí su top:8px).
+   El botón vive fuera de la zona de desplazamiento, así que su posición se
+   corrige midiendo sobre la página: sin esto, en el ordenador la barra de
+   desplazamiento de la columna lo dejaba desplazado hacia la derecha. */
+function alignProfileBtn(){
+  const btn=$("profileBtn"),cal=$("quickCal");
+  if(!btn||!cal)return;
+  btn.style.right="16px";
+  const d=Math.round(btn.getBoundingClientRect().right-cal.getBoundingClientRect().right);
+  if(d)btn.style.right=(16+d)+"px";
+}
+alignProfileBtn();
 $("profileBtn").addEventListener("click",()=>{
   const r=$("profileBtn").getBoundingClientRect();
   const scr=$("screen-ajustes");
