@@ -1802,19 +1802,10 @@ $("searchPillBtn").addEventListener("click",()=>go("busqueda"));
 document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>closeCurrent()));
 $("ajustesClose").addEventListener("click",()=>closeCurrent());
 window.addEventListener("resize",applyLayout);
-/* Deslizar horizontalmente para cambiar de pestaña */
+/* Sin cambio de pestaña al deslizar sobre el contenido: el deslizamiento
+   horizontal pertenece a los contenidos que lo usan (la planificación cambia
+   de día, el calendario cambia de mes). Solo la barra cambia de pestaña. */
 (function(){
-  let sx=null,sy=null;
-  const el=$("screens");
-  el.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
-  el.addEventListener("touchend",e=>{
-    if(sx===null)return;
-    const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; sx=null;
-    if(Math.abs(dx)>64&&Math.abs(dy)<50){
-      const i=NAV_TABS.indexOf(state.view);
-      if(i>=0){const n=Math.min(3,Math.max(0,i+(dx<0?1:-1)));if(n!==i)go(NAV_TABS[n])}
-    }
-  },{passive:true});
   /* Barrido sobre la barra entera (igual que en la app): al deslizar el dedo,
      la pestaña que queda bajo el dedo se activa al momento y la píldora la sigue
      con su transición de 0,38 s. La barra no se mueve; Buscar queda fuera. */
