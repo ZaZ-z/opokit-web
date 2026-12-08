@@ -89,6 +89,7 @@ h1,h2,h3{font-family:var(--font-display)}
 #screens{flex:1;min-height:0;display:flex;position:relative}
 .screen{display:none;flex-direction:column;flex:1;min-width:0;min-height:0;overflow:hidden;background:var(--bg);position:relative}
 .screen.visible{display:flex}
+.screen.morph-overlay{position:absolute;z-index:60;margin:0;flex:none}
 .screen .scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:var(--bars-pad,120px)}
 .col{width:100%;max-width:512px;margin:0 auto;padding:0 16px}
 @media (min-width:900px) and (orientation:landscape){
@@ -1522,6 +1523,7 @@ const isDesktop=()=>window.matchMedia("(min-width: 900px) and (orientation: land
 
 /* ================= NAVEGACIÓN ================= */
 let tabAnimFlip={next:0,prev:0};
+let suppressEnterAnim=false;
 function go(view){
   const from=state.view;
   if(view===from){applyLayout();return}
@@ -1530,7 +1532,7 @@ function go(view){
   applyLayout();
   if(view==="novedades")loadNews(false);
   const scr=$("screen-"+view);
-  if(scr){
+  if(scr&&!suppressEnterAnim){
     if(NAV_TABS.includes(view)&&NAV_TABS.includes(from)){
       const dir=NAV_TABS.indexOf(view)>NAV_TABS.indexOf(from)?"next":"prev";
       const cls="tab-enter-"+dir+"-"+(tabAnimFlip[dir]^=1);
@@ -1539,7 +1541,6 @@ function go(view){
     }else if(!NAV_TABS.includes(view)){
       scr.classList.remove("view-enter"); void scr.offsetWidth; scr.classList.add("view-enter");
     }
-    const sc=scr.querySelector(".scroll"); if(sc&&view!=="inicio")sc.scrollTop=0;
   }
   vibrate(8);
 }
@@ -1584,12 +1585,222 @@ function paintBars(){
   document.documentElement.style.setProperty("--bars-pad",pad+"px");
   $("appRoot").style.setProperty("--bars-pad",pad+"px");
 }
+/* ================= ANIMACIONES DE VENTANAS (las de la app) =================
+   Cada herramienta y ventana se abre expandiéndose desde su propia forma y
+   posición (morph FLIP) con la curva iOS de 0,36 s y fundido, y se cierra con
+   la animación inversa, con Inicio visible debajo y sin rectángulo oscuro.
+   Perfil y ajustes se expande circularmente desde su icono y se cierra con la
+   circular inversa. La animación de entrada solo se muestra la primera vez
+   que se abre cada ventana; las ventanas quedan montadas y conservan su
+   estado y su scroll. */
+const MORPH_MS=360, IOS_EASE="cubic-bezier(.32,.72,.24,1)";
+const REDUCED_MOTION=window.matchMedia("(prefers-reduced-motion: reduce)");
+const seenViews=new Set();
+const viewSrcRect={};
+let morphCleanup=null;
+let barSuppressUntil=0;
+const rectOf=el=>{const r=el.getBoundingClientRect();return{left:r.left,top:r.top,width:r.width,height:r.height}};
+const morphStartTransform=(T,S)=>"translate("+(S.left-T.left)+"px,"+(S.top-T.top)+"px) scale("+(S.width/T.width)+","+(S.height/T.height)+")";
+function morphOverlayOn(scr,T){
+  const host=$("screens").getBoundingClientRect();
+  scr.classList.add("morph-overlay");
+  scr.style.left=(T.left-host.left)+"px"; scr.style.top=(T.top-host.top)+"px";
+  scr.style.width=T.width+"px"; scr.style.height=T.height+"px";
+  scr.style.transformOrigin="0 0";
+}
+function morphOverlayOff(scr){
+  scr.classList.remove("morph-overlay");
+  scr.style.left=""; scr.style.top=""; scr.style.width=""; scr.style.height="";
+  scr.style.transform=""; scr.style.opacity=""; scr.style.borderRadius=""; scr.style.clipPath=""; scr.style.transformOrigin="";
+}
+function morphShowUnder(view){const s=$("screen-"+view); if(s)s.classList.add("visible")}
+/* Ejecuta una animación WAAPI registrándola como el morph en curso: si llega
+   otro morph, el anterior se remata al instante para no dejar estilos sueltos */
+function morphAnimate(scr,keyframes,dur,onDone){
+  if(morphCleanup)morphCleanup();
+  const anim=scr.animate(keyframes,{duration:dur,easing:IOS_EASE,fill:"both"});
+  let dead=false;
+  const finish=()=>{ if(dead)return; dead=true; if(morphCleanup===cleanup)morphCleanup=null; morphOverlayOff(scr); if(onDone)onDone(); };
+  const cleanup=()=>{ if(dead)return; anim.cancel(); finish(); };
+  morphCleanup=cleanup;
+  anim.onfinish=finish; anim.oncancel=finish;
+}
+function morphOpen(view,srcEl){
+  const scr=$("screen-"+view); if(!scr){go(view);return}
+  if(morphCleanup)morphCleanup();
+  const S=srcEl?rectOf(srcEl):viewSrcRect[view];
+  const from=state.view;
+  suppressEnterAnim=true; go(view); suppressEnterAnim=false;
+  if(!S||!S.width){applyLayout();return}
+  const T=rectOf(scr); if(!T.width){applyLayout();return}
+  morphOverlayOn(scr,T);
+  if(from!==view)morphShowUnder(from);
+  morphAnimate(scr,[
+    {transform:morphStartTransform(T,S),opacity:"0",borderRadius:"22px"},
+    {opacity:"1",offset:.3},
+    {transform:"none",opacity:"1",borderRadius:"0px"}
+  ],MORPH_MS,()=>applyLayout());
+}
+function morphCloseTo(view,S,preset){
+  const scr=$("screen-"+view); if(!scr){go("inicio");return}
+  if(morphCleanup)morphCleanup();
+  const T=preset?preset.T:rectOf(scr);
+  suppressEnterAnim=true; go("inicio"); suppressEnterAnim=false;
+  scr.classList.add("visible");
+  morphOverlayOn(scr,T);
+  const from=preset?preset.from:{transform:"none",opacity:"1",borderRadius:"0px"};
+  const keys=S
+    ?[from,{opacity:from.opacity,offset:.55},{transform:morphStartTransform(T,S),opacity:"0",borderRadius:"22px"}]
+    :[from,{transform:from.transform,opacity:"0"}];
+  morphAnimate(scr,keys,MORPH_MS,()=>applyLayout());
+}
+function miniBarFor(view){
+  if(view==="pomodoro"||view==="crono"||view==="cuenta")return $("timerBar");
+  if(view==="sonidos")return $("soundBar");
+  return null;
+}
+function barRectIfShown(view){
+  const bar=miniBarFor(view); if(!bar||!bar.classList.contains("show"))return null;
+  const r=rectOf(bar); return r.width?r:null;
+}
+function morphClose(view){
+  if(REDUCED_MOTION.matches){go("inicio");return}
+  morphCloseTo(view,barRectIfShown(view)||viewSrcRect[view]||null,null);
+}
+/* Cierre de la ventana actual con su animación inversa (botones de volver y X) */
+function closeCurrent(){
+  const v=state.view;
+  if(v==="ajustes")return closeAjustes();
+  if(TOOL_SCREENS.includes(v))return morphClose(v);
+  go("inicio");
+}
+/* Apertura de una herramienta desde el elemento que la invoca (su tarjeta,
+   botón o mini-barra): morph solo la primera vez, salvo desde la mini-barra,
+   que es la propia herramienta comprimida y siempre se expande */
+function openTool(view,srcEl,always){
+  if(view==="ajustes")return openAjustes(srcEl);
+  if(srcEl&&TOOL_SCREENS.includes(view))viewSrcRect[view]=rectOf(srcEl);
+  const first=!seenViews.has(view); seenViews.add(view);
+  if(REDUCED_MOTION.matches||!srcEl||state.view===view){go(view);return}
+  if(always){morphOpen(view,srcEl);return}
+  if(!TOOL_SCREENS.includes(view)||!first){go(view);return}
+  morphOpen(view,srcEl);
+}
+/* Perfil y ajustes: reveal circular desde su icono (o desde la tarjeta de
+   Buscar) y cierre con la circular inversa hacia el icono */
+function ajustesCircle(scr,T,originRect){
+  let cx=T.width*.92, cy=30;
+  if(originRect&&originRect.width){cx=originRect.left+originRect.width/2-T.left; cy=originRect.top+originRect.height/2-T.top}
+  const R=Math.hypot(Math.max(cx,T.width-cx),Math.max(cy,T.height-cy))+16;
+  return{cx:cx,cy:cy,R:R};
+}
+function openAjustes(originEl){
+  const scr=$("screen-ajustes"); if(!scr){go("ajustes");return}
+  const first=!seenViews.has("ajustes"); seenViews.add("ajustes");
+  if(REDUCED_MOTION.matches||!first){go("ajustes");return}
+  if(morphCleanup)morphCleanup();
+  const oEl=originEl||$("profileBtn");
+  const oR=oEl?rectOf(oEl):null;
+  const from=state.view;
+  suppressEnterAnim=true; go("ajustes"); suppressEnterAnim=false;
+  const T=rectOf(scr); if(!T.width){applyLayout();return}
+  morphOverlayOn(scr,T);
+  if(from!=="ajustes")morphShowUnder(from);
+  const o=ajustesCircle(scr,T,oR);
+  morphAnimate(scr,[
+    {clipPath:"circle(24px at "+o.cx+"px "+o.cy+"px)"},
+    {clipPath:"circle("+o.R+"px at "+o.cx+"px "+o.cy+"px)"}
+  ],MORPH_MS,()=>applyLayout());
+}
+function closeAjustes(){
+  const scr=$("screen-ajustes");
+  if(!scr||REDUCED_MOTION.matches){go("inicio");return}
+  if(morphCleanup)morphCleanup();
+  const T=rectOf(scr);
+  suppressEnterAnim=true; go("inicio"); suppressEnterAnim=false;
+  scr.classList.add("visible");
+  morphOverlayOn(scr,T);
+  const btn=$("profileBtn");
+  const o=ajustesCircle(scr,T,btn?rectOf(btn):null);
+  morphAnimate(scr,[
+    {clipPath:"circle("+o.R+"px at "+o.cx+"px "+o.cy+"px)"},
+    {clipPath:"circle(24px at "+o.cx+"px "+o.cy+"px)"}
+  ],MORPH_MS,()=>applyLayout());
+}
+/* La mini-barra se expande a su herramienta siguiendo al puntero en tiempo
+   real al deslizarla hacia arriba, y se comprime de vuelta si se suelta
+   antes de tiempo; al soltar tras el umbral, la apertura se remata con la
+   misma curva iOS de 0,36 s */
+function attachBarMorph(bar,getView){
+  if(!bar)return;
+  bar.style.touchAction="none";
+  let pid=null,sx=0,sy=0,mode=null,view=null,scr=null,S=null,T=null,prog=0,fromView=null;
+  const applyFollow=p=>{
+    prog=p;
+    const dx=(S.left-T.left)*(1-p), dy=(S.top-T.top)*(1-p);
+    const sxv=S.width/T.width+(1-S.width/T.width)*p, syv=S.height/T.height+(1-S.height/T.height)*p;
+    scr.style.transform="translate("+dx+"px,"+dy+"px) scale("+sxv+","+syv+")";
+    scr.style.opacity=String(.25+.75*p);
+    scr.style.borderRadius=(22*(1-p))+"px";
+  };
+  const startFollow=()=>{
+    view=getView(); if(!view)return false;
+    scr=$("screen-"+view); if(!scr)return false;
+    S=rectOf(bar); if(!S.width)return false;
+    fromView=state.view;
+    if(morphCleanup)morphCleanup();
+    suppressEnterAnim=true; go(view); suppressEnterAnim=false;
+    T=rectOf(scr); if(!T.width)return false;
+    morphOverlayOn(scr,T);
+    if(fromView!==view)morphShowUnder(fromView);
+    seenViews.add(view);
+    applyFollow(0);
+    return true;
+  };
+  const finishFollow=open=>{
+    const from={transform:scr.style.transform||"none",opacity:scr.style.opacity||"1",borderRadius:scr.style.borderRadius||"0px"};
+    const to=open
+      ?{transform:"none",opacity:"1",borderRadius:"0px"}
+      :{transform:morphStartTransform(T,S),opacity:".25",borderRadius:"22px"};
+    const dur=Math.max(90,MORPH_MS*Math.abs((open?1:0)-prog));
+    if(open||prog>.2)barSuppressUntil=Date.now()+400;
+    morphAnimate(scr,[from,to],dur,()=>{
+      if(!open)state.view=fromView;
+      applyLayout();
+    });
+  };
+  bar.addEventListener("pointerdown",e=>{
+    if(REDUCED_MOTION.matches||pid!==null)return;
+    pid=e.pointerId; sx=e.clientX; sy=e.clientY; mode=null; prog=0;
+  },{passive:true});
+  window.addEventListener("pointermove",e=>{
+    if(pid===null||e.pointerId!==pid)return;
+    const dx=e.clientX-sx, dy=e.clientY-sy;
+    if(!mode){
+      if(dy<-12&&Math.abs(dy)>Math.abs(dx))mode=startFollow()?"morph":"off";
+      else if(Math.abs(dx)>12||dy>12)mode="off";
+      else return;
+    }
+    if(mode==="morph")applyFollow(Math.min(1,Math.max(0,-dy/Math.max(1,T.height-S.height))));
+  },{passive:true});
+  const end=e=>{
+    if(pid===null||e.pointerId!==pid)return;
+    const dy=e.clientY-sy; pid=null;
+    if(mode==="morph")finishFollow(dy<-56||prog>.45);
+    mode=null;
+  };
+  window.addEventListener("pointerup",end,{passive:true});
+  window.addEventListener("pointercancel",end,{passive:true});
+  bar.addEventListener("click",e=>{ if(Date.now()<barSuppressUntil){e.preventDefault();e.stopPropagation()} },true);
+}
+attachBarMorph($("timerBar"),()=>timerState.inUse);
+attachBarMorph($("soundBar"),()=>"sonidos");
 /* Tras un barrido sobre la barra se suprime el clic 400 ms para no reactivar la pestaña inicial */
 let tabSuppressClickUntil=0;
 document.querySelectorAll(".tabbtn").forEach(b=>b.addEventListener("click",()=>{if(Date.now()<tabSuppressClickUntil)return;go(b.dataset.tab)}));
 $("searchPillBtn").addEventListener("click",()=>go("busqueda"));
-document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>go("inicio")));
-$("ajustesClose").addEventListener("click",()=>go("inicio"));
+document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>closeCurrent()));
+$("ajustesClose").addEventListener("click",()=>closeCurrent());
 window.addEventListener("resize",applyLayout);
 /* Deslizar horizontalmente para cambiar de pestaña */
 (function(){
@@ -1643,16 +1854,74 @@ window.addEventListener("resize",applyLayout);
   window.addEventListener("pointerup",endScrub,{passive:true});
   window.addEventListener("pointercancel",endScrub,{passive:true});
 })();
-/* Deslizar hacia abajo en una herramienta la cierra (vuelve a Inicio) */
+/* Arrastrar hacia abajo una ventana la cierra: el gesto sigue al dedo en
+   tiempo real y, al soltar tras más de 90 px, la ventana se cierra del todo
+   o se comprime en su mini-barra (temporizadores y Sonidos), rematando con
+   la misma curva iOS de 0,36 s; si no llega, vuelve a su sitio */
 (function(){
-  let sy=null,sc=null;
-  document.querySelectorAll(".screen").forEach(scr=>{
-    const scEl=scr.querySelector(".scroll"); if(!scEl)return;
-    scEl.addEventListener("touchstart",e=>{sy=e.touches[0].clientY;sc=scEl},{passive:true});
-    scEl.addEventListener("touchend",e=>{
-      if(sy===null)return; const dy=e.changedTouches[0].clientY-sy; sy=null;
-      if(dy>95&&sc.scrollTop<=0&&TOOL_SCREENS.includes(state.view)&&state.view!=="ajustes")go("inicio");
+  const applies=v=>(TOOL_SCREENS.includes(v)&&v!=="ajustes")||(v==="sonidos"&&typeof player!=="undefined"&&!!player.id);
+  document.querySelectorAll(".screen").forEach(scrEl=>{
+    const scEl=scrEl.querySelector(".scroll"); if(!scEl)return;
+    let sx=null,sy=null,mode=null,view=null,scr=null,T=null,S=null,kind=null,prog=0,forcedBar=false;
+    const startDrag=()=>{
+      view=state.view; scr=$("screen-"+view); if(!scr)return false;
+      T=rectOf(scr); if(!T.width)return false;
+      S=null; kind="card"; forcedBar=false;
+      const bar=miniBarFor(view);
+      if(bar&&bar.classList.contains("show")){
+        const r=rectOf(bar); if(r.width){S=r;kind="bar"}
+      }else if(bar&&view==="sonidos"){
+        /* En Sonidos la mini-barra aún no se ve: aparece para comprimir en ella */
+        bar.classList.add("show"); $("miniRow").classList.add("show"); forcedBar=true;
+        const r=rectOf(bar); if(r.width){S=r;kind="bar"}
+      }
+      if(!S)S=viewSrcRect[view]||null;
+      if(morphCleanup)morphCleanup();
+      return true;
+    };
+    const applyDrag=dy=>{
+      const range=Math.max(1,T.height-(S?S.height:0));
+      prog=Math.min(1,Math.max(0,dy/range));
+      if(S){
+        const p=prog;
+        scr.style.transform="translate("+((S.left-T.left)*p)+"px,"+((S.top-T.top)*p)+"px) scale("+(1-(1-S.width/T.width)*p)+","+(1-(1-S.height/T.height)*p)+")";
+        scr.style.transformOrigin="0 0";
+        scr.style.opacity=String(kind==="bar"?1-.45*p:1-.8*p);
+        scr.style.borderRadius=(22*p)+"px";
+      }else{
+        scr.style.transform="translateY("+dy+"px)";
+        scr.style.opacity=String(1-.25*Math.min(1,dy/300));
+      }
+    };
+    const finishDrag=close=>{
+      if(close){
+        const from={transform:scr.style.transform||"none",opacity:scr.style.opacity||"1",borderRadius:scr.style.borderRadius||"0px"};
+        morphCloseTo(view,S,{T:T,from:from});
+      }else{
+        const from={transform:scr.style.transform||"none",opacity:scr.style.opacity||"1",borderRadius:scr.style.borderRadius||"0px"};
+        morphAnimate(scr,[from,{transform:"none",opacity:"1",borderRadius:"0px"}],Math.max(90,MORPH_MS*prog),()=>{if(forcedBar)paintBars()});
+      }
+    };
+    scEl.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;mode=null},{passive:true});
+    scEl.addEventListener("touchmove",e=>{
+      if(sy===null)return;
+      const dx=e.touches[0].clientX-sx, dy=e.touches[0].clientY-sy;
+      if(!mode){
+        if(REDUCED_MOTION.matches)mode="off";
+        else if(dy>10&&dy>Math.abs(dx)&&scEl.scrollTop<=0&&applies(state.view))mode=startDrag()?"drag":"off";
+        else if(Math.abs(dx)>10||dy<-8||scEl.scrollTop>0)mode="off";
+        else return;
+      }
+      if(mode==="drag")applyDrag(dy);
     },{passive:true});
+    scEl.addEventListener("touchend",e=>{
+      if(sy===null)return;
+      const dy=e.changedTouches[0].clientY-sy; sy=null;
+      if(mode==="drag")finishDrag(dy>90);
+      else if(REDUCED_MOTION.matches&&dy>90&&scEl.scrollTop<=0&&applies(state.view))closeCurrent();
+      mode=null;
+    },{passive:true});
+    scEl.addEventListener("touchcancel",()=>{ if(mode==="drag")finishDrag(false); sy=null; mode=null; },{passive:true});
   });
 })();
 /* Con el teclado abierto, las barras flotantes se esconden */
@@ -3405,7 +3674,7 @@ $("pbNext").addEventListener("click",()=>stepSound(1));
 $("soundBarToggle").addEventListener("click",toggleSound);
 $("soundBarPrev").addEventListener("click",()=>stepSound(-1));
 $("soundBarNext").addEventListener("click",()=>stepSound(1));
-$("soundBarOpen").addEventListener("click",()=>go("sonidos"));
+$("soundBarOpen").addEventListener("click",()=>openTool("sonidos",$("soundBar"),true));
 $("pbVolume").addEventListener("input",e=>{player.volume=Number(e.target.value)/100;audio.volume=player.volume;$("pbVolPct").textContent=e.target.value+"%"});
 $("pbRot").innerHTML=[5,10,20,30].map(r=>'<button class="rot-chip" data-rot="'+r+'" aria-label="Rotación cada '+r+' segundos">'+r+" s</button>").join("");
 $("pbRot").addEventListener("click",e=>{
@@ -3859,7 +4128,22 @@ function lgPaintOptions(back, front, root, selectedColor, through, redraw){
   };
   walk(root);
 }
-function createGlassLens(root){
+function createGlassLens(root, soft){
+  /* Perfil suave opcional (solo la barra de pestañas): hinchado y ampliación
+     mínimos, refracción y dispersión cromática muy atenuadas y muelles casi
+     críticos, para que la lente no tape las pestañas vecinas ni ensucie sus
+     etiquetas ni en reposo ni al viajar; sin él, los valores del repositorio
+     tal cual */
+  const TW = soft ? soft.travelW : LENS_TRAVEL_W;
+  const TH = soft ? soft.travelH : LENS_TRAVEL_H;
+  const MAG = soft ? soft.mag : 0.12;
+  const SLIDE_S = soft ? soft.slide : LG.SLIDE;
+  const PRESS_S = soft ? soft.press : LG.PRESS;
+  /* Factores de atenuación óptica del perfil suave (1 = óptica del repositorio tal cual):
+     refracción, dispersión cromática —las manchas rojas y azules— y brillos de borde */
+  const RF = soft && soft.refract != null ? soft.refract : 1;
+  const DF = soft && soft.disp != null ? soft.disp : 1;
+  const EF = soft && soft.edge != null ? soft.edge : 1;
   const canvas = document.createElement("canvas");
   canvas.className = "lg-lens-canvas";
   canvas.setAttribute("aria-hidden", "true");
@@ -3935,7 +4219,7 @@ function createGlassLens(root){
         goal = { x: Math.min(Math.max(dragX, Math.min(...xs)), Math.max(...xs)), y: near.y, w: near.w, h: near.h, r: target.r };
       }
     } else if (apart) goal = { x: mx.x, y: my.x, w: mw.x, h: mh.x, r: target.r };
-    const spring = dragX !== null ? LG.DRAG : LG.SLIDE;
+    const spring = dragX !== null ? LG.DRAG : SLIDE_S;
     let moving = LG.stepSpring(mx, goal.x, spring.omega, spring.zeta, dt);
     moving = LG.stepSpring(my, goal.y, spring.omega, spring.zeta, dt) || moving;
     moving = LG.stepSpring(mw, goal.w, spring.omega, spring.zeta, dt) || moving;
@@ -3949,8 +4233,8 @@ function createGlassLens(root){
     const open = pressed || traveling || apart;
     if (!open || leaving) delete root.dataset.glassTraveling;
     else if ("glassMoving" in root.dataset) root.dataset.glassTraveling = "";
-    moving = LG.stepSpring(press, open ? 1 : 0, LG.PRESS.omega, LG.PRESS.zeta, dt) || moving;
-    moving = LG.stepSpring(bud, leaving ? 0 : 1, LG.PRESS.omega, LG.PRESS.zeta, dt) || moving;
+    moving = LG.stepSpring(press, open ? 1 : 0, PRESS_S.omega, PRESS_S.zeta, dt) || moving;
+    moving = LG.stepSpring(bud, leaving ? 0 : 1, PRESS_S.omega, PRESS_S.zeta, dt) || moving;
     if (leaving && bud.x < 0.02){ stop(); return false; }
     /* La lente ha aterrizado, y se queda mientras le dure la luz: devolverla antes al
        resaltado plano apagaría de un frame lo que quede de luz */
@@ -3978,8 +4262,8 @@ function createGlassLens(root){
     const frost = 1 - pc;
     /* La óptica sigue la propia altura de la lente, así escala al cambiar de tamaño */
     const unit = (mh.x / LENS_OPTION_UNITS) * s;
-    const swell = 1 + LENS_TRAVEL_H * p;
-    const hxPx = (mw.x / 2) * (1 + LENS_TRAVEL_W * p) * s;
+    const swell = 1 + TH * p;
+    const hxPx = (mw.x / 2) * (1 + TW * p) * s;
     const hyPx = (mh.x / 2) * swell * s;
     const bevel = LG.lerp(LENS_OPTION_UNITS * 0.42, 62 * LENS_OPTICS, pc);
     const pill = target.r === null;
@@ -4005,10 +4289,10 @@ function createGlassLens(root){
     return { x: (padX + mx.x) / unit, y: (padTop + my.x) / unit, hx: hxPx / unit, hy: hyPx / unit,
       radius: pill ? 999 : radiusPx / unit,
       bevel: pill ? bevel : Math.min(bevel, (radiusPx / unit) * 1.2),
-      refract: LG.lerp(6, 37, pc) * LENS_OPTICS * LG.lerp(0.06, 1, pc), mag: 0.12 * pc, disp: 0.12 * pc,
+      refract: LG.lerp(6, 37, pc) * LENS_OPTICS * LG.lerp(0.06, 1, pc) * RF, mag: MAG * pc, disp: 0.12 * pc * DF,
       blurCenter: LG.lerp(0.35, 4, frost), blurEdge: LG.lerp(2.2, 4, frost), frost: frost,
-      rim: 0.55 * pc, caustic: 0.08 * pc, inner: 0.1 * pc, topRefl: 0.3 * pc,
-      shadowOpacity: 0.12 * LG.lerp(0.55, 1, pc), shadowSoftness: 34 * LENS_OPTICS * LG.lerp(0.6, 1, pc), shadowOffset: 22 * LENS_OPTICS * LG.lerp(0.5, 1, pc),
+      rim: 0.55 * pc * EF, caustic: 0.08 * pc * EF, inner: 0.1 * pc * EF, topRefl: 0.3 * pc * EF,
+      shadowOpacity: 0.12 * LG.lerp(0.55, 1, pc) * EF, shadowSoftness: 34 * LENS_OPTICS * LG.lerp(0.6, 1, pc), shadowOffset: 22 * LENS_OPTICS * LG.lerp(0.5, 1, pc),
       stretchX: 1, stretchY: 1, shiftX: 0, frostCenter: lgRgbStr(color), frostEdge: lgRgbStr(color) };
   }
   function specFn(){
@@ -4203,7 +4487,7 @@ function createGlassLens(root){
 (function(){
   const tabsBox = document.querySelector("#tabbar .tabs");
   if (!tabsBox) return;
-  const lens = createGlassLens(tabsBox);
+  const lens = createGlassLens(tabsBox, { travelW: 0.02, travelH: 0.05, mag: 0.015, refract: 0.3, disp: 0.15, edge: 0.5, slide: { omega: 9, zeta: 1 }, press: { omega: 10, zeta: 0.95 } });
   window.__tabLensSync = () => lens.sync(true);
 })();
 /* Deslizar la mini-barra de sonidos: arriba abre Sonidos; a un lado la elimina */
@@ -4248,7 +4532,7 @@ $("globalSearch").addEventListener("input",()=>{$("globalSearchClear").style.dis
 $("globalSearchClear").addEventListener("click",()=>{$("globalSearch").value="";$("globalSearchClear").style.display="none";renderSearch()});
 $("searchOut").addEventListener("click",e=>{
   const g=e.target.closest("[data-goto]");
-  if(g){go(g.dataset.goto);return}
+  if(g){openTool(g.dataset.goto,g);return}
   const l=e.target.closest("[data-lawsearch]");
   if(l){state.lawQuery=l.dataset.lawsearch;$("lawSearch").value=l.dataset.lawsearch;$("lawSearchClear").style.display="block";state.lawFamily="todas";renderLaws();go("legislacion")}
 });
@@ -4475,7 +4759,7 @@ function resetTimerTool(k){
   if(k==="crono"){crono.running=false;crono.elapsed=0;crono.laps=[];crono.started=false;paintCrono()}
   if(k==="cuenta"){cuenta.running=false;cuenta.finished=false;cuenta.remaining=cuenta.total;paintCuenta()}
 }
-$("timerBarOpen").addEventListener("click",()=>{if(timerState.inUse)go(timerState.inUse)});
+$("timerBarOpen").addEventListener("click",()=>{if(timerState.inUse)openTool(timerState.inUse,$("timerBar"),true)});
 $("timerBarToggle").addEventListener("click",()=>{if(timerState.inUse)toggleTimerTool(timerState.inUse)});
 $("timerBarReset").addEventListener("click",()=>{if(timerState.inUse)resetTimerTool(timerState.inUse)});
 (function(){
@@ -4855,7 +5139,7 @@ function renderTemarioCard(){
   $("temarioLink").textContent="Toca para ver el temario completo ›";
   card.setAttribute("aria-label","Tu temario: de "+total+" temas, "+c.dominado+" dominados, "+c.repasado+" repasados, "+c.visto+" vistos y "+c.pendiente+" pendientes. Abrir temas y estadísticas");
 }
-$("temarioCard").addEventListener("click",()=>go("temas"));
+$("temarioCard").addEventListener("click",()=>openTool("temas",$("temarioCard")));
 function renderTemas(){
   const total=state.topics.length, c=topicCounts();
   const pct=total?Math.round(c.dominado/total*100):0;
@@ -5214,30 +5498,23 @@ function alignProfileBtn(){
   if(d)btn.style.right=(16+d)+"px";
 }
 alignProfileBtn();
-$("profileBtn").addEventListener("click",()=>{
-  const r=$("profileBtn").getBoundingClientRect();
-  const scr=$("screen-ajustes");
-  scr.style.setProperty("--rx",(r.left+r.width/2)+"px");
-  scr.style.setProperty("--ry",(r.top+r.height/2)+"px");
-  go("ajustes");
-  scr.classList.remove("ajustes-reveal");void scr.offsetWidth;scr.classList.add("ajustes-reveal");
-});
+$("profileBtn").addEventListener("click",()=>openAjustes($("profileBtn")));
 $("quickCal").addEventListener("click",()=>{
   $("quickCal").setAttribute("aria-label",state.quickTargets.calendario==="opokit"?"Abrir calendario de Opokit":"Abrir calendario del móvil");
   if(state.quickTargets.calendario==="movil")window.open("https://calendar.google.com","_blank","noopener");
-  else go("calendario");
+  else openTool("calendario",$("quickCal"));
 });
 $("quickCalc").addEventListener("click",()=>{
   if(state.quickTargets.calculadora==="movil")window.open("https://www.google.com/search?q=calculadora","_blank","noopener");
-  else go("calculadora");
+  else openTool("calculadora",$("quickCalc"));
 });
 $("quickNotas").addEventListener("click",()=>{
   if(state.quickTargets.notas==="movil")window.open("https://keep.google.com","_blank","noopener");
-  else go("notas");
+  else openTool("notas",$("quickNotas"));
 });
 /* Parrilla «Tus herramientas» */
 $("toolsGrid").innerHTML=TOOL_CARDS.map(c=>'<button class="tool-card" data-tool="'+c.id+'" style="background:color-mix(in srgb, '+c.tint+' 9%, var(--surface))" aria-label="Abrir '+esc(c.name)+'"><span class="ic icon-fade" style="background:'+c.bg+'">'+c.icon+'</span><p class="n">'+esc(c.name)+'</p><p class="d">'+esc(c.desc)+"</p></button>").join("");
-$("toolsGrid").addEventListener("click",e=>{const b=e.target.closest("[data-tool]");if(b)go(b.dataset.tool)});
+$("toolsGrid").addEventListener("click",e=>{const b=e.target.closest("[data-tool]");if(b)openTool(b.dataset.tool,b)});
 /* Huevo de pascua del zorrito: 7 toques → tema secreto */
 let foxTaps=0,foxTimer=null;
 $("foxBtn").addEventListener("click",()=>{
