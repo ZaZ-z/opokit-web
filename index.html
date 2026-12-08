@@ -4073,7 +4073,7 @@ function lgPaintOptions(back, front, root, selectedColor, through, redraw){
     if (el instanceof SVGSVGElement){
       if (r.width < 1 || r.height < 1) return;
       if (back) lgDrawSvg(back, el, through(st.color), x, y, r.width, r.height, redraw);
-      if (front) lgDrawSvg(front, el, selectedColor, x, y, r.width, r.height, redraw);
+      if (front) lgDrawSvg(front, el, st.color, x, y, r.width, r.height, redraw);
       return;
     }
     if (back && st.display !== "contents" && r.width > 1 && r.height > 1){
