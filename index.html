@@ -665,6 +665,14 @@ button[data-glass-ready]{transition:none}
 .mode-extra{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .mode-chip{background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:9px 18px;font-weight:700;font-size:13.5px;min-height:40px}
 .mode-chip.on{background:var(--text);color:var(--bg);border-color:transparent}
+/* Oscuro Pro: botón junto al interruptor, solo visible con el modo oscuro activado.
+   Al aparecer, el interruptor se desplaza a la izquierda con la misma curva;
+   en claro no ocupa sitio ni se puede enfocar */
+.mode-switch-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+.mode-switch-row .mode-switch{margin:0;flex:0 0 auto}
+.mode-pro{position:relative;z-index:3;flex:0 0 auto;max-width:0;margin-left:0;padding-left:0;padding-right:0;border-width:0;opacity:0;visibility:hidden;transform:translateX(-8px) scale(.85);overflow:hidden;white-space:nowrap;pointer-events:none;transition:max-width .38s cubic-bezier(.3,1.2,.4,1),margin-left .38s cubic-bezier(.3,1.2,.4,1),padding-left .38s cubic-bezier(.3,1.2,.4,1),padding-right .38s cubic-bezier(.3,1.2,.4,1),opacity .25s ease,transform .38s cubic-bezier(.3,1.2,.4,1),visibility 0s linear .38s}
+.mode-pro.show{max-width:150px;margin-left:10px;padding-left:18px;padding-right:18px;border-width:1px;opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:max-width .38s cubic-bezier(.3,1.2,.4,1),margin-left .38s cubic-bezier(.3,1.2,.4,1),padding-left .38s cubic-bezier(.3,1.2,.4,1),padding-right .38s cubic-bezier(.3,1.2,.4,1),opacity .25s ease .05s,transform .38s cubic-bezier(.3,1.2,.4,1),visibility 0s}
+@media (prefers-reduced-motion:reduce){ .mode-pro,.mode-pro.show{transition:none} }
 
 /* ===== Diálogos y avisos ===== */
 .overlay-bg{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:24px}
@@ -1198,13 +1206,15 @@ service cloud.firestore {
         <h2 class="aj-sec">Apariencia</h2>
         <section class="card anim-rise" style="--d:100ms" aria-label="Modo claro y oscuro">
           <div class="mode-switch-wrap">
-            <button type="button" class="mode-switch" id="modeSwitch" role="switch" aria-checked="false" aria-label="Modo oscuro" data-on="false">
-              <span class="ms-track" aria-hidden="true"><span class="ms-bubble"></span><span class="ms-ic ms-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></svg></span><span class="ms-ic ms-moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span></span>
-              <canvas class="mode-switch-canvas" aria-hidden="true"></canvas>
-            </button>
+            <div class="mode-switch-row">
+              <button type="button" class="mode-switch" id="modeSwitch" role="switch" aria-checked="false" aria-label="Modo oscuro" data-on="false">
+                <span class="ms-track" aria-hidden="true"><span class="ms-bubble"></span><span class="ms-ic ms-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></svg></span><span class="ms-ic ms-moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span></span>
+                <canvas class="mode-switch-canvas" aria-hidden="true"></canvas>
+              </button>
+              <button type="button" class="mode-chip mode-pro" id="modeProBtn" data-mode="dark-pro" aria-pressed="false" aria-hidden="true" tabindex="-1">Oscuro Pro</button>
+            </div>
             <div class="mode-extra" role="group" aria-label="Más opciones de apariencia">
               <button type="button" class="mode-chip" data-mode="sistema" aria-pressed="true">Sistema</button>
-              <button type="button" class="mode-chip" data-mode="dark-pro" aria-pressed="false">Oscuro Pro</button>
             </div>
           </div>
           <p class="news-desc" style="margin-top:12px">Toca o arrastra el interruptor para cambiar entre claro y oscuro. «Sistema» sigue el modo claro u oscuro de tu móvil. «Oscuro Pro» es negro puro, pensado para pantallas OLED.</p>
@@ -5403,16 +5413,23 @@ function setMode(m){
    con muelle (knobBounce 0,3; el hinchado, PRESS ω 16, ζ 0,6). La pista es más
    ancha que la del repo (158 × 60 unidades, pomo 76 × 50) para que la píldora sea
    como la de la foto, y la burbuja en reposo es cristal lechoso, no la píldora
-   blanca del repo. «Sistema» y «Oscuro Pro» quedan como botones pequeños: soltar
-   la burbuja en el lado en el que ya estaba no toca el modo, así que ni el sistema
-   ni el Oscuro Pro se pierden al arrastrarla y volver */
+   blanca del repo. «Sistema» queda como botón pequeño debajo y «Oscuro Pro» como
+   botón junto al interruptor, visible solo con el modo oscuro activado (también
+   si viene de «Sistema»): soltar la burbuja en el lado en el que ya estaba no
+   toca el modo, así que ni el sistema ni el Oscuro Pro se pierden al arrastrarla
+   y volver */
 const modeSwitchEl=$("modeSwitch");
+const modeProBtn=$("modeProBtn");
 const msSim={pos:{x:effectiveDark()?1:0,v:0},press:{x:0,v:0},pressed:false,dragPos:null};
 let msView=null, msPro=false;
 function syncModeSwitch(){
   const on=effectiveDark();
   modeSwitchEl.setAttribute("aria-checked",String(on));
   modeSwitchEl.dataset.on=String(on);
+  /* Oscuro Pro solo aparece con el modo oscuro activado; en claro, ni se ve ni se enfoca */
+  modeProBtn.classList.toggle("show",on);
+  modeProBtn.setAttribute("aria-hidden",String(!on));
+  modeProBtn.tabIndex=on?0:-1;
   document.querySelectorAll(".mode-chip").forEach(b=>{
     const sel=b.dataset.mode===state.mode;
     b.classList.toggle("on",sel);
@@ -5593,6 +5610,12 @@ function syncModeSwitch(){
   systemDark.addEventListener("change",syncModeSwitch);
 })();
 document.querySelectorAll(".mode-chip").forEach(b=>b.addEventListener("click",()=>{
+  /* Oscuro Pro es un botón de activar/desactivar: si ya está puesto, vuelve al oscuro normal */
+  if(b.dataset.mode==="dark-pro"&&state.mode==="dark-pro"){
+    setMode("dark");
+    toast("Apariencia: Oscuro");
+    return;
+  }
   setMode(b.dataset.mode);
   toast("Apariencia: "+b.textContent);
 }));
