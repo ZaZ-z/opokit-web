@@ -638,9 +638,33 @@ button[data-glass-ready]{transition:none}
 .pastel-card .pn span{display:block;font-size:12px;color:var(--dim);line-height:1.35;text-align:left}
 .swatches{display:flex;gap:6px;flex-shrink:0}
 .swatches i{width:24px;height:24px;border-radius:50%;border:1px solid rgba(0,0,0,.1);display:block}
-.mode-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.mode-card{background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:12px;font-weight:700;font-size:14px;min-height:48px}
-.mode-card.on{background:var(--text);color:var(--bg);border-color:transparent}
+/* Interruptor claro/oscuro: píldora ovalada de cristal con sol y luna y una burbuja
+   que se pone sobre el icono elegido (Switch del repositorio liquid glass, dibujado
+   en canvas WebGL2; lo de aquí es la reserva sin WebGL2) */
+.mode-switch-wrap{text-align:center;padding:8px 0 2px}
+.mode-switch{position:relative;display:block;width:190px;height:72px;margin:0 auto;padding:0;border-radius:999px;cursor:grab;touch-action:pan-y;-webkit-tap-highlight-color:transparent;transition:none}
+.mode-switch:active{scale:1;cursor:grabbing}
+.mode-switch:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.mode-switch-canvas{position:absolute;z-index:2;pointer-events:none;max-width:none}
+.ms-track{position:absolute;inset:0;border-radius:999px;pointer-events:none;background:linear-gradient(180deg,#FAF6EE,#E7DECD);border:1px solid rgba(60,45,25,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 2px rgba(60,45,25,.10),0 6px 16px rgba(26,35,58,.10)}
+.mode-switch[data-on="true"] .ms-track{background:linear-gradient(180deg,#343848,#1B1E2B);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 2px rgba(0,0,0,.45),0 6px 16px rgba(0,0,0,.35)}
+.ms-bubble{position:absolute;top:6px;left:6px;width:91.2px;height:60px;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(255,255,255,.38));border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -8px 14px rgba(60,45,25,.08),0 4px 12px rgba(26,35,58,.18);transition:transform .5s cubic-bezier(.3,1.35,.5,1),background-color .3s ease,border-color .3s ease}
+.mode-switch[data-on="true"] .ms-bubble{transform:translateX(86.8px);background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.06));border-color:rgba(255,255,255,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -8px 14px rgba(0,0,0,.28),0 4px 12px rgba(0,0,0,.40)}
+.ms-ic{position:absolute;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);transition:color .3s ease}
+.ms-ic svg{display:block;width:100%;height:100%}
+.ms-sun{left:51.6px;color:#33261A}
+.ms-sun circle{fill:currentColor}
+.ms-moon{left:138.4px;color:rgba(51,38,26,.55)}
+.ms-moon path{fill:none}
+.mode-switch[data-on="true"] .ms-sun{color:rgba(255,255,255,.62)}
+.mode-switch[data-on="true"] .ms-sun circle{fill:none}
+.mode-switch[data-on="true"] .ms-moon{color:#FFFFFF}
+.mode-switch[data-on="true"] .ms-moon path{fill:currentColor}
+.mode-switch.gl-on .ms-track{opacity:0}
+@media (prefers-reduced-motion:reduce){ .ms-bubble{transition:none} }
+.mode-extra{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.mode-chip{background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:9px 18px;font-weight:700;font-size:13.5px;min-height:40px}
+.mode-chip.on{background:var(--text);color:var(--bg);border-color:transparent}
 
 /* ===== Diálogos y avisos ===== */
 .overlay-bg{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:24px}
@@ -1173,13 +1197,17 @@ service cloud.firestore {
 
         <h2 class="aj-sec">Apariencia</h2>
         <section class="card anim-rise" style="--d:100ms" aria-label="Modo claro y oscuro">
-          <div class="mode-grid" id="modeGrid">
-            <button class="mode-card" data-mode="sistema">Sistema</button>
-            <button class="mode-card" data-mode="light">Claro</button>
-            <button class="mode-card" data-mode="dark">Oscuro</button>
-            <button class="mode-card" data-mode="dark-pro">Oscuro Pro</button>
+          <div class="mode-switch-wrap">
+            <button type="button" class="mode-switch" id="modeSwitch" role="switch" aria-checked="false" aria-label="Modo oscuro" data-on="false">
+              <span class="ms-track" aria-hidden="true"><span class="ms-bubble"></span><span class="ms-ic ms-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></svg></span><span class="ms-ic ms-moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span></span>
+              <canvas class="mode-switch-canvas" aria-hidden="true"></canvas>
+            </button>
+            <div class="mode-extra" role="group" aria-label="Más opciones de apariencia">
+              <button type="button" class="mode-chip" data-mode="sistema" aria-pressed="true">Sistema</button>
+              <button type="button" class="mode-chip" data-mode="dark-pro" aria-pressed="false">Oscuro Pro</button>
+            </div>
           </div>
-          <p class="news-desc" style="margin-top:10px">«Sistema» sigue el modo claro u oscuro de tu móvil. «Oscuro Pro» es negro puro, pensado para pantallas OLED.</p>
+          <p class="news-desc" style="margin-top:12px">Toca o arrastra el interruptor para cambiar entre claro y oscuro. «Sistema» sigue el modo claro u oscuro de tu móvil. «Oscuro Pro» es negro puro, pensado para pantallas OLED.</p>
         </section>
 
         <h2 class="aj-sec">Temas de colores pastel</h2>
@@ -3816,7 +3844,7 @@ document.querySelectorAll(".lgs").forEach(wrap=>{
 });
 /* ===== Botones Liquid Glass — GlassLayer de glass-layer.tsx (con glass-button.tsx): cada botón es el anfitrión de una capa de cristal WebGL2 dibujada por el motor de arriba, primera hija del botón, con sus muelles de hinchado (PRESS al pulsar, HOVER_X/HOVER_Y al pasar el puntero) y su escala (PRESS_SCALE 1,08 al pulsar, HOVER_SCALE 1,04 al pasar, con tope MAX_GROW_PX 6). El cristal tintado toma el color propio del botón (opaco en el centro, afinándose hacia el borde con edgeClear 0,2 sobre la superficie); el transparente dobla la superficie donde el botón se apoya con el tinte 0,6 de GlassLayer. La luz LIGHT y el destello GLOW los pone el motor. Sin WebGL2 el botón conserva su aspecto CSS ===== */
 const LG = window.LiquidGlass;
-const LG_BTN_OFF = ".sound-card,.result-card,.temario-card,.tool-card,.mode-card,.pastel-card,.cal-day,.calc-key,.switch,.tabbtn,.seg button,.mb-open,.scrim,.fox-btn,.clear,#searchPillBtn";
+const LG_BTN_OFF = ".sound-card,.result-card,.temario-card,.tool-card,.mode-switch,.pastel-card,.cal-day,.calc-key,.switch,.tabbtn,.seg button,.mb-open,.scrim,.fox-btn,.clear,#searchPillBtn";
 const lgBtnViews = new Map();
 function lgRgbStr(c){ return "#" + c.slice(0, 3).map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join("") }
 function lgMixRgb(a, b, t){ return [LG.lerp(a[0], b[0], t), LG.lerp(a[1], b[1], t), LG.lerp(a[2], b[2], t)] }
@@ -3954,7 +3982,7 @@ window.addEventListener("resize", lgQueueScan);
 lgScanButtons();
 /* ===== Botones Liquid Glass: pull — al mantener y arrastrar, el botón sigue un poco al puntero y se estira en la dirección del tirón; al soltar vuelve con los muelles HOVER_X (ω 17, ζ 0,42) y HOVER_Y (ω 12, ζ 0,34) de physics.ts, integrados con el stepSpring exacto del repositorio, así que rebota y se balancea como una gota ===== */
 (function(){
-  const OFF=".sound-card,.result-card,.temario-card,.tool-card,.mode-card,.pastel-card,.cal-day,.calc-key,.switch,.tabbtn,.seg button,.mb-open,.scrim,.fox-btn,#searchPillBtn";
+  const OFF=".sound-card,.result-card,.temario-card,.tool-card,.mode-switch,.pastel-card,.cal-day,.calc-key,.switch,.tabbtn,.seg button,.mb-open,.scrim,.fox-btn,#searchPillBtn";
   const LG=window.LiquidGlass;
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
   let cur=null;
@@ -5356,14 +5384,218 @@ $("probSim").addEventListener("click",()=>{
 });
 
 /* ================= AJUSTES ================= */
+const systemDark=window.matchMedia("(prefers-color-scheme: dark)");
+function effectiveDark(){
+  return state.mode==="dark"||state.mode==="dark-pro"||(state.mode==="sistema"&&systemDark.matches);
+}
 function setMode(m){
   state.mode=m;
   const r=document.documentElement;
   if(m==="sistema")r.removeAttribute("data-theme");else r.setAttribute("data-theme",m);
-  document.querySelectorAll("#modeGrid .mode-card").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));
+  syncModeSwitch();
   paintAjustesSummary();
 }
-$("modeGrid").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(b){setMode(b.dataset.mode);toast("Apariencia: "+b.textContent)}});
+/* Interruptor claro/oscuro — Switch.tsx del repositorio liquid glass: píldora ovalada
+   de cristal con un sol a la izquierda y una luna a la derecha, y una burbuja de
+   cristal sobre el icono elegido (en claro, sol oscuro y luna en contorno; en
+   oscuro, luna blanca y sol en claro). Al tocar o arrastrar, la burbuja se hincha
+   en lente clara al cruzar la pista (lensScale 1,55, refracción 26) y se asienta
+   con muelle (knobBounce 0,3; el hinchado, PRESS ω 16, ζ 0,6). La pista es más
+   ancha que la del repo (158 × 60 unidades, pomo 76 × 50) para que la píldora sea
+   como la de la foto, y la burbuja en reposo es cristal lechoso, no la píldora
+   blanca del repo. «Sistema» y «Oscuro Pro» quedan como botones pequeños: soltar
+   la burbuja en el lado en el que ya estaba no toca el modo, así que ni el sistema
+   ni el Oscuro Pro se pierden al arrastrarla y volver */
+const modeSwitchEl=$("modeSwitch");
+const msSim={pos:{x:effectiveDark()?1:0,v:0},press:{x:0,v:0},pressed:false,dragPos:null};
+let msView=null, msPro=false;
+function syncModeSwitch(){
+  const on=effectiveDark();
+  modeSwitchEl.setAttribute("aria-checked",String(on));
+  modeSwitchEl.dataset.on=String(on);
+  document.querySelectorAll(".mode-chip").forEach(b=>{
+    const sel=b.dataset.mode===state.mode;
+    b.classList.toggle("on",sel);
+    b.setAttribute("aria-pressed",String(sel));
+  });
+  if(msView)msView.invalidate();
+}
+(function(){
+  const LG=window.LiquidGlass;
+  const canvas=modeSwitchEl.querySelector(".mode-switch-canvas");
+  /* Constantes de Switch.tsx: pista de 60 unidades de alto, pomo esmerilado,
+     lensScale 1,55, refracción 26, knobBounce 0,3 y flick de 0,11 px/ms en 80 ms */
+  const TRACK={w:190/1.2,h:60}, KNOB={w:76,h:50}, PAD=(TRACK.h-KNOB.h)/2;
+  const MARGIN={x:36,top:34,bottom:54}, LENS_SCALE=1.55, KNOB_BOUNCE=0.3, FROST_REST=0.38;
+  const FLICK={speed:0.11,window:80};
+  const unit=72/TRACK.h, travel=TRACK.w-KNOB.w-PAD*2;
+  const k=(KNOB.h*LENS_SCALE)/120;
+  const optics=Object.assign({},LG.sliderOptics,{
+    refraction:26,cornerRadius:999,
+    restRefraction:LG.sliderOptics.restRefraction*k,
+    bevelWidth:LG.sliderOptics.bevelWidth*k,
+    shadowSoftness:LG.sliderOptics.shadowSoftness*k,
+    shadowOffset:LG.sliderOptics.shadowOffset*k});
+  const mix=(a,b,t)=>a.map((v,i)=>LG.lerp(v,b[i],t));
+  const rgba=(c,a)=>"rgba("+c.map(v=>Math.round(v)).join(",")+","+(a===undefined?1:a)+")";
+  function stepFn(dt,reduced){
+    const target=msSim.dragPos!==null?msSim.dragPos:(effectiveDark()?1:0);
+    if(reduced){
+      msSim.pos={x:target,v:0};
+      msSim.press={x:msSim.pressed?1:0,v:0};
+      return false;
+    }
+    /* La burbuja se hincha en lente clara mientras cruza la pista, luego se asienta */
+    const travelling=msSim.dragPos===null&&Math.abs(msSim.pos.x-target)>0.08;
+    const a=msSim.dragPos!==null
+      ? LG.stepSpring(msSim.pos,target,40,1,dt)
+      : LG.stepSpring(msSim.pos,target,15,1-KNOB_BOUNCE,dt);
+    const b=LG.stepSpring(msSim.press,msSim.pressed||travelling?1:0,LG.PRESS.omega,LG.PRESS.zeta,dt);
+    return a||b;
+  }
+  function drawSun(ctx,cx,cy,t){
+    const col=mix([51,38,26],[255,255,255],t);
+    ctx.save();
+    ctx.strokeStyle=rgba(col,t>0.5?0.62:1);
+    ctx.lineWidth=2.6;
+    ctx.lineCap="round";
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;
+      ctx.beginPath();
+      ctx.moveTo(cx+Math.cos(a)*10,cy+Math.sin(a)*10);
+      ctx.lineTo(cx+Math.cos(a)*14.5,cy+Math.sin(a)*14.5);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(cx,cy,6,0,Math.PI*2);
+    if(t<0.98){ctx.fillStyle=rgba(col,1-t);ctx.fill()}
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawMoon(ctx,cx,cy,t){
+    const col=mix([51,38,26],[255,255,255],t);
+    ctx.save();
+    ctx.translate(cx-15,cy-15);
+    ctx.scale(30/24,30/24);
+    const path=new Path2D("M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z");
+    if(t>0.02){ctx.fillStyle=rgba(col,t);ctx.fill(path)}
+    ctx.strokeStyle=rgba(col,LG.lerp(0.55,1,t));
+    ctx.lineWidth=1.8;
+    ctx.lineJoin="round";
+    ctx.stroke(path);
+    ctx.restore();
+  }
+  function draw(bg,fg,tokens){
+    const rootCs=getComputedStyle(document.documentElement);
+    const surf=rootCs.getPropertyValue("--surface").trim();
+    if(/^#[0-9a-f]{6}$/i.test(surf))canvas.style.setProperty("--glass-surface",surf);
+    if(state.mode==="dark-pro")msPro=true;
+    else if(msSim.pos.x<0.02)msPro=false;
+    const t=LG.saturate(msSim.pos.x);
+    const x=MARGIN.x*unit, y=MARGIN.top*unit, w=TRACK.w*unit, h=TRACK.h*unit;
+    const grad=bg.createLinearGradient(0,y,0,y+h);
+    grad.addColorStop(0,rgba(mix([250,246,238],msPro?[44,44,48]:[52,56,72],t)));
+    grad.addColorStop(1,rgba(mix([231,222,205],msPro?[18,18,20]:[27,30,43],t)));
+    bg.beginPath();
+    bg.roundRect(x,y,w,h,h/2);
+    bg.fillStyle=grad;
+    bg.fill();
+    bg.strokeStyle=rgba(mix([60,45,25],[255,255,255],t),LG.lerp(0.14,0.16,t));
+    bg.lineWidth=1;
+    bg.stroke();
+    const cy=y+h/2;
+    drawSun(bg,x+(PAD+KNOB.w/2)*unit,cy,t);
+    drawMoon(bg,x+(PAD+KNOB.w/2+travel)*unit,cy,t);
+    const lens=LG.pressedLens(msSim.press.x,KNOB,{w:KNOB.w*LENS_SCALE,h:KNOB.h*LENS_SCALE},FROST_REST,optics);
+    /* El icono elegido se refuerza en la capa delantera, recortado a la burbuja y
+       con la fuerza del esmerilado (como las etiquetas de Tabs), para que el sol
+       se lea oscuro y la luna blanca bajo el cristal lechoso */
+    fg.save();
+    fg.globalAlpha=Math.min(0.65,lens.frost*1.7);
+    fg.beginPath();
+    fg.roundRect(x+(PAD+KNOB.w/2+msSim.pos.x*travel)*unit-lens.hx*unit,cy-lens.hy*unit,lens.hx*2*unit,lens.hy*2*unit,Math.min(lens.radius,lens.hx,lens.hy)*unit);
+    fg.clip();
+    drawSun(fg,x+(PAD+KNOB.w/2)*unit,cy,t);
+    drawMoon(fg,x+(PAD+KNOB.w/2+travel)*unit,cy,t);
+    fg.restore();
+    const hex=c=>"#"+c.map(v=>Math.round(Math.min(255,Math.max(0,v))).toString(16).padStart(2,"0")).join("");
+    return Object.assign({},lens,{
+      x:MARGIN.x+PAD+KNOB.w/2+msSim.pos.x*travel,
+      y:MARGIN.top+TRACK.h/2,
+      stretchX:1,stretchY:1,shiftX:0,
+      frostCenter:hex(mix([255,255,255],msPro?[58,58,64]:[67,71,86],t)),
+      frostEdge:hex(mix([233,235,239],msPro?[28,28,32]:[36,39,51],t))});
+  }
+  msView=LG.useGlassCanvas(canvas,()=>({
+    width:(TRACK.w+MARGIN.x*2)*unit,
+    height:(TRACK.h+MARGIN.top+MARGIN.bottom)*unit,
+    unit:unit,cursorLight:true,step:stepFn,draw:draw}),
+    ()=>modeSwitchEl.classList.add("gl-on"));
+  canvas.style.left=(-MARGIN.x*unit)+"px";
+  canvas.style.top=(-MARGIN.top*unit)+"px";
+  canvas.style.width=((TRACK.w+MARGIN.x*2)*unit)+"px";
+  canvas.style.height=((TRACK.h+MARGIN.top+MARGIN.bottom)*unit)+"px";
+  /* Arrastre de Switch.tsx: un solo puntero, umbral de 3 px y flick; si el
+     navegador se queda el toque para hacer scroll, nada cambia */
+  let drag=null;
+  const localX=e=>e.clientX-modeSwitchEl.getBoundingClientRect().left;
+  function applyNext(next){
+    if(effectiveDark()===next){syncModeSwitch();return}
+    setMode(next?"dark":"light");
+    toast("Apariencia: "+(next?"Oscuro":"Claro"));
+  }
+  modeSwitchEl.addEventListener("pointerdown",e=>{
+    if(e.button!==0||drag)return;
+    modeSwitchEl.setPointerCapture(e.pointerId);
+    msSim.pressed=true;
+    drag={id:e.pointerId,startX:localX(e),startPos:effectiveDark()?1:0,moved:false,trail:[{x:localX(e),t:e.timeStamp}]};
+    modeSwitchEl.focus({preventScroll:true});
+    msView.invalidate();
+  });
+  modeSwitchEl.addEventListener("pointermove",e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    drag.trail.push({x:localX(e),t:e.timeStamp});
+    while(drag.trail.length>2&&e.timeStamp-drag.trail[0].t>FLICK.window)drag.trail.shift();
+    const dx=localX(e)-drag.startX;
+    if(!drag.moved&&Math.abs(dx)<3)return;
+    drag.moved=true;
+    msSim.dragPos=LG.saturate(drag.startPos+dx/(travel*unit));
+    msView.invalidate();
+  });
+  const onUp=e=>{
+    if(drag&&e.pointerId!==drag.id)return;
+    const d=drag;
+    drag=null;
+    msSim.pressed=false;
+    if(!d)return;
+    if(e.type==="pointercancel"){msSim.dragPos=null;msView.invalidate();return}
+    const first=d.trail[0];
+    const span=e.timeStamp-first.t;
+    const speed=span>0&&span<=FLICK.window*2?(localX(e)-first.x)/span:0;
+    const next=!d.moved?!effectiveDark()
+      :Math.abs(speed)>=FLICK.speed?speed>0
+      :(msSim.dragPos!==null?msSim.dragPos:0)>0.5;
+    msSim.dragPos=null;
+    applyNext(next);
+    msView.invalidate();
+  };
+  modeSwitchEl.addEventListener("pointerup",onUp);
+  modeSwitchEl.addEventListener("pointercancel",onUp);
+  /* Teclado: Espacio/Intro llegan como click sin puntero (detail 0); las flechas
+     ponen claro u oscuro directamente */
+  modeSwitchEl.addEventListener("click",e=>{
+    if(e.detail===0)applyNext(!effectiveDark());
+  });
+  modeSwitchEl.addEventListener("keydown",e=>{
+    if(e.key==="ArrowRight"){e.preventDefault();applyNext(true)}
+    else if(e.key==="ArrowLeft"){e.preventDefault();applyNext(false)}
+  });
+  systemDark.addEventListener("change",syncModeSwitch);
+})();
+document.querySelectorAll(".mode-chip").forEach(b=>b.addEventListener("click",()=>{
+  setMode(b.dataset.mode);
+  toast("Apariencia: "+b.textContent);
+}));
 function setPastel(p){
   state.pastel=p;
   const r=document.documentElement;
