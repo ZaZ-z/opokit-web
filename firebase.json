@@ -1,1 +1,1 @@
-{"hosting":{"public":".","ignore":["firebase.json","**/.*","**/node_modules/**"],"rewrites":[{"source":"**","destination":"/index.html"}]}}
+{"hosting": {"public": ".", "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "opokit-web.html"], "rewrites": [{"source": "**", "destination": "/index.html"}]}}
