@@ -602,6 +602,19 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
 .status-chip.visto{background:#DBEAFE;color:#1D4ED8;border-color:transparent}
 .status-chip.repasado{background:#FEF3C7;color:#92400E;border-color:transparent}
 .status-chip.dominado{background:#D1FAE5;color:#065F46;border-color:transparent}
+/* Estados de cada tema: rejilla de cuatro opciones con el mismo ancho y alto,
+   para que ninguna se descoloque según su texto; la activa lleva su color y
+   un anillo interior que la marca sin cambiar el tamaño del botón */
+.topic-statuses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.topic-status-btn{--status-bg:#E5E7EB;--status-color:#4B5563;height:46px;min-height:46px;padding:4px 2px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--dim);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:700;line-height:1.15;white-space:nowrap}
+.topic-status-btn .si{font-size:14px;line-height:1}
+.topic-status-btn.visto{--status-bg:#DBEAFE;--status-color:#1D4ED8}
+.topic-status-btn.repasado{--status-bg:#FEF3C7;--status-color:#92400E}
+.topic-status-btn.dominado{--status-bg:#D1FAE5;--status-color:#065F46}
+.topic-status-btn.on{background:var(--status-bg);color:var(--status-color);border-color:var(--status-color);box-shadow:inset 0 0 0 1px var(--status-color);font-weight:800}
+@media (hover:hover){ .topic-status-btn:not(.on):hover{color:var(--text);border-color:var(--dim)} }
+@media (max-width:340px){ .topic-statuses{gap:4px} .topic-status-btn{font-size:10.5px} .topic-status-btn .si{font-size:13px} }
+@media (min-width:520px){ .topic-status-btn{height:40px;min-height:40px;flex-direction:row;gap:5px} }
 .seen-ctl{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dim);margin-top:8px;text-align:left}
 .seen-ctl button{width:28px;height:28px;min-height:28px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);font-weight:800;display:flex;align-items:center;justify-content:center}
 .mini-icon-btn{width:28px;height:28px;min-height:28px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);color:var(--dim);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
@@ -5274,11 +5287,14 @@ function renderTemas(){
       +'<p class="temario-counts">Hoy: '+state.stats.todayMin+" min enfocado/a · "+state.stats.pomos+" pomodoros</p>"+examLine
     : '<p style="font-weight:700;margin:0;text-align:left">Sin temas todavía</p><p class="temario-counts">Añade los tuyos abajo o desde un archivo.</p>'+examLine;
   $("topicsOut").innerHTML=state.topics.map(t=>{
-    const st=TOPIC_STATUS.find(s=>s.id===t.status)||TOPIC_STATUS[0];
+    const statuses=TOPIC_STATUS.map(s=>{
+      const parts=s.label.split(" "), name=parts.slice(1).join(" "), on=s.id===t.status;
+      return '<button class="topic-status-btn '+s.id+(on?" on":"")+'" data-tact="status" data-status="'+s.id+'" aria-pressed="'+on+'" aria-label="'+(on?"Estado actual de "+esc(t.title)+": "+name:"Marcar como "+name+": "+esc(t.title))+'"><span class="si" aria-hidden="true">'+parts[0]+'</span><span>'+name+"</span></button>";
+    }).join("");
     return '<div class="topic-card" data-topic="'+esc(t.id)+'"><div class="row"><span class="tt">'+esc(t.title)+'</span>'
-     +'<button class="status-chip '+t.status+'" data-tact="status" aria-label="Estado de '+esc(t.title)+': '+st.label+'. Toca para cambiarlo">'+st.label+"</button>"
      +'<button class="mini-icon-btn" data-tact="edit" aria-label="Renombrar tema: '+esc(t.title)+'"><span aria-hidden="true">✎</span></button>'
      +'<button class="mini-icon-btn red" data-tact="del" aria-label="Borrar tema: '+esc(t.title)+'">'+TRASH_SVG+"</button></div>"
+     +'<div class="topic-statuses" role="group" aria-label="Estado de '+esc(t.title)+'">'+statuses+"</div>"
      +'<div class="seen-ctl">👁 Visto <button data-tact="seen-" aria-label="Quitar una vista a '+esc(t.title)+'">−</button><b class="tabular" style="color:var(--text)">'+t.seen+'</b><button data-tact="seen+" aria-label="Sumar una vista a '+esc(t.title)+'">＋</button><span>veces</span></div></div>';
   }).join("");
   $("topicsDeleteAll").style.display=total?"block":"none";
@@ -5323,7 +5339,14 @@ $("topicsOut").addEventListener("click",e=>{
   const btn=e.target.closest("[data-tact]");if(!btn)return;
   const card=btn.closest("[data-topic]");const t=state.topics.find(x=>String(x.id)===card.dataset.topic);if(!t)return;
   const act=btn.dataset.tact;
-  if(act==="status"){const i=TOPIC_STATUS.findIndex(s=>s.id===t.status);t.status=TOPIC_STATUS[(i+1)%TOPIC_STATUS.length].id;topicsChanged()}
+  if(act==="status"){
+    const next=btn.dataset.status;
+    if(TOPIC_STATUS.some(s=>s.id===next)&&t.status!==next){
+      t.status=next;topicsChanged();
+      const selected=document.querySelector('[data-topic="'+CSS.escape(String(t.id))+'"] [data-status="'+next+'"]');
+      if(selected)selected.focus({preventScroll:true});
+    }
+  }
   else if(act==="seen+"){t.seen++;topicsChanged()}
   else if(act==="seen-"){t.seen=Math.max(0,t.seen-1);topicsChanged()}
   else if(act==="del"){askConfirm("¿Borrar este tema?","«"+t.title+"» se borrará.","Sí, borrar",()=>{state.topics=state.topics.filter(x=>x.id!==t.id);topicsChanged();toast("Tema borrado")})}
