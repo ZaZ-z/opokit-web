@@ -1384,6 +1384,9 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
           <button type="button" class="google-btn" id="googleBtn"><span aria-hidden="true" style="font-family:var(--font-display);font-weight:800"><span style="color:#4285F4">G</span></span><span id="googleBtnTxt">Continuar con Google</span></button>
           <p class="news-desc" style="margin-top:12px">Con sesión, tus datos se sincronizan entre dispositivos. Sin sesión, se quedan en este.</p>
           <div id="googleLinked"></div>
+          <button type="button" class="btn-ghost" id="importBtn" style="width:100%;margin-top:12px;border-radius:999px;min-height:48px">Importar mis datos</button>
+          <p class="news-desc" style="margin-top:8px">Desde un archivo JSON de Opokit: temas, objetivos, notas, leyes favoritas, examen y ajustes. Sustituye los datos actuales de tu cuenta.</p>
+          <input type="file" id="importFile" accept=".json,application/json" hidden aria-hidden="true" tabindex="-1">
           <details style="margin-top:14px;text-align:left">
             <summary style="font-size:13px;font-weight:700;cursor:pointer">Reglas de Firestore</summary>
             <p class="news-desc" style="margin-top:8px">Firestore Database → Rules: pega esto y pulsa Publish.</p>
@@ -6894,17 +6897,18 @@ function fbApply(d){
   fbApplying=false;
 }
 function fbSave(){
-  if(!window.fbUser||!fbDb||!fbReady||fbApplying)return;
+  if(!window.fbUser||!fbDb||!fbReady||fbApplying)return Promise.resolve(false);
   const snap=fbSnapshot();
   const j=JSON.stringify(snap);
-  if(j===fbLastJson)return;
+  if(j===fbLastJson)return Promise.resolve(true);
   fbSetStatus("Guardando…");
-  fbDb.collection("users").doc(window.fbUser.uid)
+  return fbDb.collection("users").doc(window.fbUser.uid)
     .set({data:snap, updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
-    .then(()=>{fbLastJson=j;fbSetStatus("Guardado ✓ · "+new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}))})
+    .then(()=>{fbLastJson=j;fbSetStatus("Guardado ✓ · "+new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}));return true})
     .catch(err=>{
       if(err&&err.code==="permission-denied")fbSetStatus("Guardado rechazado: pega las reglas de Firestore de abajo.");
       else fbSetStatus("No se ha podido guardar. Revisa tu conexión.");
+      return false;
     });
 }
 function fbScheduleSave(){
@@ -6950,6 +6954,304 @@ window.fbSignOut=function(){
   fbReady=false;
   fbAuth.signOut().then(()=>toast("Sesión cerrada.")).catch(()=>{});
 };
+
+/* ================= IMPORTAR MIS DATOS =================
+   Botón en Ajustes → Cuenta: elige un archivo JSON de Opokit y sustituye
+   en la cuenta iniciada los datos que traiga el archivo (temas del temario
+   con estado, oculto, resumen y veces visto; objetivos del calendario;
+   notas; leyes favoritas; fecha de examen y ajustes), guardando en
+   Firebase. Se aceptan los nombres de campo de la web y los de la app
+   (estado/oculto/resumen/veces, objetivos como lista con fecha, etc.).
+   Primero se valida el archivo entero y se pide confirmación con el
+   recuento; si no es válido se avisa y no se toca nada. */
+const IMP_KEYS={
+  topics:["topics","temas","temario"],
+  plan:["plan","objetivos","goals","calendario","planificacion"],
+  notes:["notes","notas"],
+  lawFavs:["lawFavs","leyesFavoritas","favoriteLaws","favouriteLaws","favs","favoritos"],
+  examDate:["examDate","fechaExamen","exam_date","fecha_examen","examen"],
+  settings:["settings","ajustes","config","configuracion","preferencias"]
+};
+function impFind(o,keys){
+  for(const k of keys)if(o[k]!==undefined)return{found:true,value:o[k]};
+  return{found:false,value:undefined};
+}
+function impTopics(v){
+  if(!Array.isArray(v))return null;
+  const out=[],used=new Set(),idMap={};
+  let nextId=1;
+  v.forEach(t=>{if(t&&typeof t==="object"&&typeof t.id==="number"&&isFinite(t.id)&&t.id>=nextId)nextId=Math.floor(t.id)+1});
+  for(const t of v){
+    if(!t||typeof t!=="object"||Array.isArray(t))continue;
+    const title=t.title!==undefined?t.title:(t.name!==undefined?t.name:t.titulo);
+    if(typeof title!=="string"||!title.trim())continue;
+    let id=(typeof t.id==="number"&&isFinite(t.id))?t.id:null;
+    if(id===null||used.has(id))id=nextId++;
+    used.add(id);
+    if(t.id!==undefined&&t.id!==null)idMap[String(t.id)]=id;
+    const nt={id:id,title:title};
+    const st=t.status!==undefined?t.status:(t.estado!==undefined?t.estado:t.state);
+    if(st!==undefined)nt.status=st;
+    const seen=t.seen!==undefined?t.seen:(t.seenCount!==undefined?t.seenCount:(t.times_seen!==undefined?t.times_seen:t.veces));
+    if(seen!==undefined)nt.seen=seen;
+    if(t.hidden!==undefined||t.oculto!==undefined)nt.hidden=!!(t.hidden||t.oculto);
+    if(t.summary!==undefined||t.summary_done!==undefined||t.resumen!==undefined)nt.summary=!!(t.summary||t.summary_done||t.resumen);
+    out.push(nt);
+  }
+  if(v.length&&!out.length)return null;
+  return{topics:out,idMap:idMap};
+}
+function impPlan(v,idMap){
+  const out={},used=new Set();
+  let count=0,nextId=1;
+  const collectIds=arr=>arr.forEach(it=>{if(it&&typeof it.id==="number"&&isFinite(it.id)&&it.id>=nextId)nextId=Math.floor(it.id)+1});
+  const add=(day,it)=>{
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return;
+    if(!it||typeof it!=="object"||Array.isArray(it))return;
+    const title=it.title!==undefined?it.title:(it.titulo!==undefined?it.titulo:it.name);
+    if(typeof title!=="string"||!title.trim())return;
+    let id=(typeof it.id==="number"&&isFinite(it.id))?it.id:null;
+    if(id===null||used.has(id))id=nextId++;
+    used.add(id);
+    const cat=it.cat!==undefined?it.cat:it.categoria;
+    const detail=it.detail!==undefined?it.detail:(it.detalle!==undefined?it.detalle:it.desc);
+    const ni={id:id,
+      cat:["vuelta","tema","ejercicios","otro"].includes(cat)?cat:"otro",
+      title:title,
+      detail:typeof detail==="string"?detail:"",
+      done:!!(it.done||it.hecho||it.completado),
+      important:!!(it.important||it.importante)};
+    const tids=it.topicIds||it.temas||it.topic_ids;
+    if(Array.isArray(tids)&&tids.length){
+      const mapped=tids.map(x=>(idMap&&idMap[String(x)]!==undefined)?idMap[String(x)]:x)
+        .filter(x=>typeof x==="number"&&isFinite(x));
+      if(mapped.length)ni.topicIds=mapped;
+    }
+    (out[day]=out[day]||[]).push(ni);
+    count++;
+  };
+  if(Array.isArray(v)){
+    collectIds(v);
+    v.forEach(it=>{if(it&&typeof it==="object")add(String(it.date||it.day||it.fecha||it.dia||"").slice(0,10),it)});
+    if(v.length&&!count)return null;
+  }else if(v&&typeof v==="object"){
+    let total=0;
+    Object.keys(v).forEach(k=>{if(Array.isArray(v[k])){collectIds(v[k]);total+=v[k].length}});
+    Object.keys(v).forEach(k=>{if(Array.isArray(v[k]))v[k].forEach(it=>add(k,it))});
+    if(total&&!count)return null;
+  }else return null;
+  return{plan:out,count:count};
+}
+function impNotes(v){
+  if(!Array.isArray(v))return null;
+  const out=[],used=new Set();
+  let nextId=1;
+  v.forEach(n=>{if(n&&typeof n==="object"&&typeof n.id==="number"&&isFinite(n.id)&&n.id>=nextId)nextId=Math.floor(n.id)+1});
+  for(const n of v){
+    if(!n||typeof n!=="object"||Array.isArray(n))continue;
+    const title=n.title!==undefined?n.title:n.titulo;
+    const body=n.body!==undefined?n.body:(n.texto!==undefined?n.texto:(n.contenido!==undefined?n.contenido:n.text));
+    if(typeof title!=="string"&&typeof body!=="string")continue;
+    let id=(typeof n.id==="number"&&isFinite(n.id))?n.id:null;
+    if(id===null||used.has(id))id=nextId++;
+    used.add(id);
+    out.push({id:id,title:typeof title==="string"?title:"",body:typeof body==="string"?body:""});
+  }
+  if(v.length&&!out.length)return null;
+  return out;
+}
+function impLawFavs(v){
+  if(!Array.isArray(v))return null;
+  const out=[];
+  for(const x of v){
+    const k=typeof x==="string"?x:(x&&typeof x==="object"?(x.key!==undefined?x.key:x.id):null);
+    if(typeof k==="string"&&k&&!out.includes(k))out.push(k);
+  }
+  if(v.length&&!out.length)return null;
+  return out;
+}
+function impExamDate(v){
+  if(v===null||v==="")return "";
+  if(v&&typeof v==="object"&&!Array.isArray(v))v=v.date||v.fecha||v.day||"";
+  if(typeof v!=="string")return null;
+  v=v.trim();
+  if(!v)return "";
+  let m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m){
+    const d=new Date(+m[1],+m[2]-1,+m[3]);
+    if(d.getFullYear()!==+m[1]||d.getMonth()!==+m[2]-1||d.getDate()!==+m[3])return null;
+    return m[1]+"-"+m[2]+"-"+m[3];
+  }
+  m=v.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if(m){
+    const dd=+m[1],mm=+m[2],yy=+m[3];
+    const d=new Date(yy,mm-1,dd);
+    if(d.getFullYear()!==yy||d.getMonth()!==mm-1||d.getDate()!==dd)return null;
+    return yy+"-"+String(mm).padStart(2,"0")+"-"+String(dd).padStart(2,"0");
+  }
+  return null;
+}
+function impSettings(v){
+  if(typeof v==="string")v={mode:v};
+  if(!v||typeof v!=="object"||Array.isArray(v))return null;
+  const out={};
+  const modeRaw=v.mode!==undefined?v.mode:(v.modo!==undefined?v.modo:(v.theme!==undefined?v.theme:v.tema));
+  const MODE_MAP={sistema:"sistema",system:"sistema",light:"light",claro:"light",dark:"dark",oscuro:"dark",
+    "dark-pro":"dark-pro",darkpro:"dark-pro",oscuropro:"dark-pro","oscuro-pro":"dark-pro"};
+  if(typeof modeRaw==="string"){
+    const mm=MODE_MAP[modeRaw.trim().toLowerCase()];
+    if(mm)out.mode=mm;
+  }
+  const pastelRaw=v.pastel!==undefined?v.pastel:v.colorPastel;
+  if(typeof pastelRaw==="string"&&["ninguno","rosa","azul","menta","lavanda","melocoton","zorro"].includes(pastelRaw))out.pastel=pastelRaw;
+  const qt=v.quickTargets||v.accesosRapidos||v.accesos;
+  if(qt&&typeof qt==="object"&&!Array.isArray(qt)){
+    const q={};
+    ["calendario","calculadora","notas"].forEach(k=>{if(qt[k]==="opokit"||qt[k]==="movil")q[k]=qt[k]});
+    if(Object.keys(q).length)out.quickTargets=Object.assign({},state.quickTargets,q);
+  }
+  const tr=v.tabletRight!==undefined?v.tabletRight:(v.panelTablet!==undefined?v.panelTablet:v.tablet);
+  if(tr==="temas"||tr==="calendario")out.tabletRight=tr;
+  const sh=v.showHiddenTopics!==undefined?v.showHiddenTopics:(v.verOcultos!==undefined?v.verOcultos:v.mostrarOcultos);
+  if(typeof sh==="boolean")out.showHiddenTopics=sh;
+  const vol=v.volume!==undefined?v.volume:v.volumen;
+  if(typeof vol==="number"&&isFinite(vol))out.volume=vol>1?Math.min(100,vol)/100:Math.max(0,Math.min(1,vol));
+  return out;
+}
+function impParse(text){
+  let root;
+  try{root=JSON.parse(text)}catch(e){return null}
+  if(!root||typeof root!=="object"||Array.isArray(root))return null;
+  const hasSection=o=>Object.keys(IMP_KEYS).some(k=>impFind(o,IMP_KEYS[k]).found);
+  let src=root;
+  if(!hasSection(src)){
+    for(const k of ["data","datos","opokit","export","backup","copia"]){
+      if(root[k]&&typeof root[k]==="object"&&!Array.isArray(root[k])&&hasSection(root[k])){src=root[k];break}
+    }
+  }
+  const out={sections:[]};
+  let idMap=null;
+  const tF=impFind(src,IMP_KEYS.topics);
+  if(tF.found){
+    const r=impTopics(tF.value);
+    if(!r)return null;
+    out.topics=r.topics; idMap=r.idMap; out.sections.push("topics");
+  }
+  const pF=impFind(src,IMP_KEYS.plan);
+  if(pF.found){
+    const r=impPlan(pF.value,idMap);
+    if(!r)return null;
+    out.plan=r.plan; out.planCount=r.count; out.sections.push("plan");
+  }
+  const nF=impFind(src,IMP_KEYS.notes);
+  if(nF.found){
+    const r=impNotes(nF.value);
+    if(!r)return null;
+    out.notes=r; out.sections.push("notes");
+  }
+  const lF=impFind(src,IMP_KEYS.lawFavs);
+  if(lF.found){
+    const r=impLawFavs(lF.value);
+    if(!r)return null;
+    out.lawFavs=r; out.sections.push("lawFavs");
+  }
+  const eF=impFind(src,IMP_KEYS.examDate);
+  if(eF.found){
+    const r=impExamDate(eF.value);
+    if(r===null)return null;
+    out.examDate=r; out.sections.push("examDate");
+  }
+  const sF=impFind(src,IMP_KEYS.settings);
+  const settings=impSettings(sF.found?sF.value:src);
+  if(settings&&Object.keys(settings).length){
+    out.settings=settings; out.sections.push("settings");
+  }
+  /* Si el archivo es una copia completa en el formato de guardado de la
+     web, también se traen el resto de apartados que traiga */
+  if(Array.isArray(src.newsTopics))out.newsTopics=src.newsTopics.filter(x=>typeof x==="string");
+  if(src.stats&&typeof src.stats==="object"&&!Array.isArray(src.stats))out.stats=src.stats;
+  if(Array.isArray(src.cards))out.cards=src.cards;
+  if(src.baremo&&typeof src.baremo==="object"&&!Array.isArray(src.baremo))out.baremo=src.baremo;
+  if(Array.isArray(src.calcHist))out.calcHist=src.calcHist;
+  if(typeof src.foxUnlocked==="boolean")out.foxUnlocked=src.foxUnlocked;
+  if(!out.sections.length)return null;
+  return out;
+}
+function impSummary(imp){
+  const pl=(n,s,p)=>n+" "+(n===1?s:p);
+  const parts=[];
+  if(imp.sections.includes("topics")){
+    let s=pl(imp.topics.length,"tema","temas");
+    const h=imp.topics.filter(t=>t.hidden).length;
+    if(h)s+=" ("+h+" oculto"+(h===1?"":"s")+")";
+    parts.push(s);
+  }
+  if(imp.sections.includes("plan"))parts.push(pl(imp.planCount,"objetivo","objetivos"));
+  if(imp.sections.includes("notes"))parts.push(pl(imp.notes.length,"nota","notas"));
+  if(imp.sections.includes("lawFavs"))parts.push(pl(imp.lawFavs.length,"ley favorita","leyes favoritas"));
+  if(imp.sections.includes("examDate"))parts.push(imp.examDate?"fecha de examen ("+fmtDayLong(imp.examDate)+")":"sin fecha de examen");
+  if(imp.sections.includes("settings"))parts.push("tus ajustes");
+  if(parts.length<2)return parts.join("");
+  return parts.slice(0,-1).join(", ")+" y "+parts[parts.length-1];
+}
+function impApply(imp){
+  const d=fbSnapshot();
+  if(imp.sections.includes("topics"))d.topics=imp.topics;
+  if(imp.sections.includes("plan"))d.plan=imp.plan;
+  if(imp.sections.includes("notes"))d.notes=imp.notes;
+  if(imp.sections.includes("lawFavs"))d.lawFavs=imp.lawFavs;
+  if(imp.sections.includes("examDate"))d.examDate=imp.examDate;
+  if(imp.settings){
+    Object.assign(d,imp.settings);
+    if(imp.settings.pastel==="zorro")d.foxUnlocked=true;
+  }
+  ["newsTopics","stats","cards","baremo","calcHist","foxUnlocked"].forEach(k=>{
+    if(imp[k]!==undefined)d[k]=imp[k];
+  });
+  fbApply(d);
+  fbLastJson="";
+  return fbSave();
+}
+(function impInit(){
+  const btn=document.getElementById("importBtn"),input=document.getElementById("importFile");
+  if(!btn||!input)return;
+  btn.addEventListener("click",()=>{
+    if(!window.fbUser){toast("Inicia sesión primero: la importación se guarda en tu cuenta.");return}
+    if(!fbReady){toast("Espera un momento: tus datos aún se están cargando.");return}
+    input.value="";
+    input.click();
+  });
+  input.addEventListener("change",()=>{
+    const file=input.files&&input.files[0];
+    input.value="";
+    if(!file)return;
+    const invalid=()=>toast("Ese archivo no es un JSON válido de Opokit. No se ha cambiado nada.");
+    const read=file.text?file.text():new Promise((res,rej)=>{
+      const r=new FileReader();
+      r.onload=()=>res(r.result);
+      r.onerror=rej;
+      r.readAsText(file);
+    });
+    read.then(text=>{
+      const imp=impParse(String(text));
+      if(!imp){invalid();return}
+      if(!window.fbUser||!fbReady){toast("Inicia sesión para importar tus datos en tu cuenta.");return}
+      askConfirm("¿Importar tus datos?",
+        "Se sustituirán en tu cuenta: "+impSummary(imp)+". Lo que tengas ahora de eso se perderá.",
+        "Sí, importar",
+        ()=>{
+          impApply(imp).then(ok=>{
+            if(ok){
+              fbSetStatus("Datos importados ✓ "+impSummary(imp));
+              toast("Datos importados ✓ "+impSummary(imp));
+            }else{
+              toast("Datos importados en este dispositivo; aún no se han podido guardar en Firebase. Se reintentará solo.");
+            }
+          });
+        });
+    }).catch(invalid);
+  });
+})();
 
 (function fbInit(){
   const copyBtn=document.getElementById("rulesCopy");
