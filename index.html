@@ -200,6 +200,17 @@ input[type="range"]{background:none;background-color:transparent;box-shadow:none
 .lgs.gl-on .lgs-track,.lgs.gl-on .lgs-thumb{display:none}
 .lgs-focus{position:absolute;inset:0;z-index:4;border-radius:999px;pointer-events:none}
 .lgs input:focus-visible ~ .lgs-focus{outline:2px solid var(--accent);outline-offset:3px}
+/* El % va solo al lado del slider (nunca dentro de la lente, como en la app):
+   cada dígito es una columna-rodillo que rueda hacia arriba al subir el valor
+   y hacia abajo al bajarlo, con los bordes suavizados para leerse en marcha.
+   La centena/decena se abre y se cierra al cruzar 100/10 sin desplazar el % */
+.pct-roll{display:inline-flex;align-items:center;justify-content:flex-end;height:1.2em;line-height:1.2;vertical-align:middle}
+.pct-digit{position:relative;flex:0 0 auto;width:1ch;height:1.2em;overflow:hidden;opacity:1;-webkit-mask-image:linear-gradient(180deg,transparent,#000 20%,#000 80%,transparent);mask-image:linear-gradient(180deg,transparent,#000 20%,#000 80%,transparent);transition:width .3s var(--ease-ios),opacity .22s ease,color var(--theme-dur) var(--ease-ios)}
+.pct-digit.pct-off{width:0;opacity:0}
+.pct-strip{display:block;will-change:transform}
+.pct-strip i{display:block;height:1.2em;line-height:1.2em;font-style:normal;text-align:center}
+.pct-sign{flex:0 0 auto}
+@media (prefers-reduced-motion:reduce){ .pct-digit{transition:none} }
 
 /* ===== Botones Liquid Glass — GlassLayer del repositorio (glass-layer.tsx + glass-button.tsx): el anfitrión conserva su aspecto CSS hasta que el cristal dibuja su primer frame (data-glass-ready); entonces suelta su fondo, su borde y su sombra, y la capa WebGL2 (primera hija, z-index:-1, sobre el fondo del anfitrión y bajo su contenido) dibuja el cristal —tintado con el color propio del botón o transparente— con la luz LIGHT y el destello GLOW del motor. Sin WebGL2, el botón se queda con su aspecto CSS de siempre ===== */
 :where([data-glass-host]){position:relative;isolation:isolate}
@@ -3662,6 +3673,70 @@ function renderSounds(){
 }
 function playIconSVG(){return '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.02 1.02 0 0 0 0-1.76L9.56 4.26A1.02 1.02 0 0 0 8 5.14Z"/></svg>'}
 function pauseIconSVG(){return '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5.5" y="4" width="4.6" height="16" rx="1.6"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.6"/></svg>'}
+/* % de volumen y de ritmo, solo al lado del slider: cada dígito rueda en su
+   columna (hacia arriba si el valor sube, hacia abajo si baja, también al
+   cruzar el 9→0) con un muelle suave que se re-apunta en marcha al arrastrar,
+   sin colas: el número sigue al dedo y se posa legible al soltar */
+function pctRollRender(col){
+  const m=((col.pos%10)+10)%10;
+  col.strip.style.transform="translateY("+(-(10+m)*1.2)+"em)";
+}
+function pctRollStep(st,now){
+  const dt=Math.min(.025,Math.max(0,(now-st.last)/1000));st.last=now;
+  let moving=false;
+  st.cols.forEach(col=>{
+    if(REDUCED_MOTION.matches){col.pos=col.target;col.vel=0}
+    else{
+      const omega=20,zeta=.92;
+      col.vel+=(omega*omega*(col.target-col.pos)-2*zeta*omega*col.vel)*dt;
+      col.pos+=col.vel*dt;
+      if(Math.abs(col.target-col.pos)<.001&&Math.abs(col.vel)<.01){col.pos=col.target;col.vel=0}
+      else moving=true;
+    }
+    pctRollRender(col);
+  });
+  st.raf=moving?requestAnimationFrame(t=>pctRollStep(st,t)):0;
+}
+function setRollingPct(el,value){
+  if(!el)return;
+  value=Math.round(value);
+  let st=el._pctRoll;
+  if(!st){
+    el.classList.add("pct-roll");
+    el.setAttribute("role","img");
+    el.innerHTML="";
+    const cols=[100,10,1].map(place=>{
+      const digit=Math.floor(value/place)%10;
+      const colEl=document.createElement("span");
+      colEl.className="pct-digit"+(place>1&&value<place?" pct-off":"");
+      colEl.setAttribute("aria-hidden","true");
+      const strip=document.createElement("span");strip.className="pct-strip";
+      for(let r=0;r<3;r++)for(let d=0;d<10;d++){const i=document.createElement("i");i.textContent=d;strip.appendChild(i)}
+      colEl.appendChild(strip);el.appendChild(colEl);
+      const col={place:place,digit:digit,pos:digit,target:digit,vel:0,el:colEl,strip:strip};
+      pctRollRender(col);return col;
+    });
+    const sign=document.createElement("span");
+    sign.className="pct-sign";sign.setAttribute("aria-hidden","true");sign.textContent="%";
+    el.appendChild(sign);
+    st={value:value,cols:cols,raf:0,last:0};el._pctRoll=st;
+  }
+  el.setAttribute("aria-label",value+"%");
+  if(st.value===value)return;
+  const dir=value>st.value?1:-1;
+  st.value=value;
+  st.cols.forEach(col=>{
+    const digit=Math.floor(value/col.place)%10;
+    if(digit!==col.digit){
+      col.target+=dir>0?(digit-col.digit+10)%10:-((col.digit-digit+10)%10);
+      col.digit=digit;
+    }
+    col.el.classList.toggle("pct-off",col.place>1&&value<col.place);
+  });
+  if(!st.raf){st.last=performance.now();st.raf=requestAnimationFrame(t=>pctRollStep(st,t))}
+}
+setRollingPct($("tempoPct"),Math.round(player.tempo*100));
+setRollingPct($("pbVolPct"),Math.round(player.volume*100));
 function paintPlayer(){
   const s=player.id?findSound(player.id):null;
   const sec=s?soundSection(s.id):"ambiente";
@@ -3695,7 +3770,7 @@ function paintPlayer(){
   $("pbStatus").style.display=player.rotation===0?"none":"block";
   /* Tempo */
   $("tempoTitle").textContent=(s&&sec==="ritmicos")?"Tempo: "+Math.round(s.bpm*player.tempo)+" ppm":"Tempo";
-  $("tempoPct").textContent=Math.round(player.tempo*100)+"%";
+  setRollingPct($("tempoPct"),Math.round(player.tempo*100));
   paintBars();
 }
 function setRotationTimer(){
@@ -3755,7 +3830,7 @@ $("soundBarToggle").addEventListener("click",toggleSound);
 $("soundBarPrev").addEventListener("click",()=>stepSound(-1));
 $("soundBarNext").addEventListener("click",()=>stepSound(1));
 $("soundBarOpen").addEventListener("click",()=>openTool("sonidos",$("soundBar"),true));
-$("pbVolume").addEventListener("input",e=>{player.volume=Number(e.target.value)/100;audio.volume=player.volume;$("pbVolPct").textContent=e.target.value+"%"});
+$("pbVolume").addEventListener("input",e=>{player.volume=Number(e.target.value)/100;audio.volume=player.volume;setRollingPct($("pbVolPct"),Number(e.target.value))});
 $("pbRot").innerHTML=[5,10,20,30].map(r=>'<button class="rot-chip" data-rot="'+r+'" aria-label="Rotación cada '+r+' segundos">'+r+" s</button>").join("");
 $("pbRot").addEventListener("click",e=>{
   const b=e.target.closest("[data-rot]");if(!b)return;
@@ -3832,13 +3907,8 @@ document.querySelectorAll(".lgs").forEach(wrap=>{
     const length=Math.max(areaW/unit,1);
     LG.drawTrack(bg,{x:MARGIN.x*unit,y:MARGIN.top*unit,length:areaW,height:TRACK*unit,fillEnd:(MARGIN.x+sim.value.x*length)*unit,track:track,accent:accent});
     const gc=glassCenter();
-    const pc=LG.saturate(sim.press.x);
-    if(pc>0.02){
-      fg.save();
-      fg.globalAlpha=pc;
-      LG.drawLabel(fg,Math.round(Number(input.value))+"%",(MARGIN.x+gc.x)*unit,MARGIN.top*unit,15,tokens.text,700);
-      fg.restore();
-    }
+    /* Sin % dentro de la lente, como en la app: el valor va solo al lado,
+       en el rodillo de dígitos (setRollingPct) */
     return Object.assign({},gc.lens,{x:MARGIN.x+gc.x,y:MARGIN.top,stretchX:1+Math.abs(sim.stretch),stretchY:1-Math.abs(sim.stretch)*0.45,shiftX:sim.stretch*-60,frostCenter:"#ffffff",frostEdge:"#e9ebef"});
   }
   const view=LG.useGlassCanvas(canvas,()=>({width:areaW+MARGIN.x*2*unit,height:(MARGIN.top+MARGIN.bottom)*unit,unit:unit,cursorLight:true,step:stepFn,draw:draw}),()=>wrap.classList.add("gl-on"));
@@ -6070,7 +6140,7 @@ function fbApply(d){
     if(Array.isArray(d.cards))fc.cards=d.cards;
     if(d.baremo){if(Array.isArray(d.baremo.rows)&&d.baremo.rows.length)baremo.rows=d.baremo.rows; if(Array.isArray(d.baremo.merits))baremo.merits=d.baremo.merits}
     if(Array.isArray(d.calcHist))calcHist=d.calcHist;
-    if(typeof d.volume==="number"){player.volume=d.volume;audio.volume=d.volume;const pv=document.getElementById("pbVolume");if(pv){pv.value=Math.round(d.volume*100);document.getElementById("pbVolPct").textContent=Math.round(d.volume*100)+"%"}}
+    if(typeof d.volume==="number"){player.volume=d.volume;audio.volume=d.volume;const pv=document.getElementById("pbVolume");if(pv){pv.value=Math.round(d.volume*100);setRollingPct(document.getElementById("pbVolPct"),Math.round(d.volume*100))}}
     let mx=uid;
     const scan=a=>{(a||[]).forEach(x=>{if(x&&typeof x.id==="number"&&x.id>=mx)mx=x.id+1})};
     Object.keys(state.plan).forEach(k=>scan(state.plan[k]));
