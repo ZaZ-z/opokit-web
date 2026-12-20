@@ -671,8 +671,12 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
    (Repasado y Dominado; Resumen y el contador Visto alineado bajo Dominado).
    El tinte verde de un tema dominado va BAJO el contenido: tiñe solo el
    fondo de la tarjeta y la bandeja interior, con su fondo opaco sobre la
-   capa, queda sin teñir. El círculo del tinte sigue el frente de la onda
-   del GlassActionButton (ver startDominadoTint en el JS). */
+   capa, queda sin teñir. Tampoco la pinta la onda mientras viaja: la
+   bandeja lleva data-sweep-keep y el kit la mantiene sobre la onda
+   (grupo sweep-keep de la view transition, fuera de la captura que la
+   onda tiñe), así que ni durante la animación se tiñe. El círculo del
+   tinte sigue el frente de la onda del GlassActionButton (ver
+   startDominadoTint en el JS). */
 .topic-card{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:10px 12px 12px;margin-top:8px;text-align:left;transition:border-color .5s ease}
 .topic-card.dominado{border-color:rgba(16,185,129,.4);transition-delay:.45s}
 .topic-card.hidden-topic{border-style:dashed;padding:8px 12px}
@@ -5814,7 +5818,9 @@ function unmountGlassIn(root){
    glass-wave-model.ts. El círculo del tinte usa ese mismo radio, unos píxeles
    por detrás del frente, así cada parte de la tarjeta se tiñe justo cuando
    la onda pasa por ella: ni antes ni de golpe. La bandeja interior lleva su
-   fondo opaco sobre la capa y queda sin teñir. Si la onda no puede jugar
+   fondo opaco sobre la capa y, con data-sweep-keep, el kit la mantiene
+   sobre la onda: no se tiñe en ningún momento, tampoco durante la
+   animación. Si la onda no puede jugar
    (sin view transitions, sin WebGL2 o movimiento reducido), change se llama
    sin onda y el tinte se funde suave en vez de esperar a un frente que no
    viene. */
@@ -5920,7 +5926,7 @@ function topicCardHTML(t){
     +(dominado?'<span class="dominado-tint" aria-hidden="true"></span>':"")
     +'<div class="topic-top"><span class="topic-name">'+esc(t.title)+'</span>'
     +'<span class="topic-opciones" data-glass-root data-opciones="'+esc(t.id)+'"></span></div>'
-    +'<div class="topic-tray">'
+    +'<div class="topic-tray" data-sweep-keep>'
     +'<button class="tray-btn repasado'+(repasado?" on":"")+'" data-tact="repasado" aria-pressed="'+repasado+'" aria-label="'+(repasado?"Quitar repasado de ":"Marcar como repasado: ")+esc(t.title)+'"><span class="ic">'+topicIcon("repasado",14)+'</span><span class="lbl">Repasado</span></button>'
     +'<span class="dominado-anchor" data-glass-root data-dominado="'+esc(t.id)+'"></span>'
     +'<button class="tray-btn resumen'+(t.summary?" on":"")+'" data-tact="resumen" aria-pressed="'+!!t.summary+'" aria-label="'+(t.summary?"Quitar el resumen de ":"Marcar que tiene resumen: ")+esc(t.title)+'"><span class="ic">'+topicIcon("resumen",14)+'</span><span class="lbl">Resumen</span></button>'
