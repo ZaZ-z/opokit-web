@@ -884,13 +884,16 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
 .dialog p{font-size:14px;color:var(--dim);line-height:1.55;margin:8px 0 0}
 .dialog .fox{width:72px;height:72px;border-radius:50%;object-fit:cover;margin:0 auto;display:block}
 .btn-danger{width:100%;background:#DC2626;color:#fff;font-weight:700;padding:12px;border-radius:999px;margin-top:16px;min-height:48px;font-size:15px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:190px;z-index:95;background:#1A233A;color:#fff;font-size:14px;padding:10px 16px;border-radius:999px;max-width:90vw;text-align:center;display:none;box-shadow:0 10px 24px rgba(0,0,0,.25)}
-#toast.show{display:block}
+/* Mensajes de error y validación integrados en su pantalla o tarjeta:
+   nunca una burbuja flotante abajo */
+.inline-msg{display:none;color:#DC2626;font-size:13px;font-weight:600;line-height:1.45;margin:10px 0 0;text-align:left}
+.inline-msg.show{display:block}
+.inline-msg.info{color:var(--dim)}
 .confetti-piece{position:absolute;top:0;pointer-events:none;border-radius:2px;animation-name:confetti-fall;animation-timing-function:linear;animation-fill-mode:both}
 
 /* ===== Animaciones (las de la app) ===== */
-@keyframes view-in{from{opacity:0;transform:translateY(14px) scale(.992)}to{opacity:1;transform:translateY(0) scale(1)}}
-.view-enter{animation:view-in .5s var(--ease-ios) backwards}
+@keyframes view-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.view-enter{animation:view-in .36s var(--ease-ios) backwards}
 @keyframes tab-in-next-a{from{opacity:0;transform:translateX(56px)}to{opacity:1;transform:translateX(0)}}
 @keyframes tab-in-next-b{from{opacity:0;transform:translateX(56px)}to{opacity:1;transform:translateX(0)}}
 @keyframes tab-in-prev-a{from{opacity:0;transform:translateX(-56px)}to{opacity:1;transform:translateX(0)}}
@@ -903,8 +906,6 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
 .anim-rise{animation:rise-in .55s var(--ease-ios) both;animation-delay:var(--d,0ms)}
 @keyframes pop-in{0%{opacity:0;transform:scale(.96) translateY(6px)}100%{opacity:1;transform:scale(1) translateY(0)}}
 .anim-pop{animation:pop-in .38s var(--ease-spring) both}
-@keyframes toast-in{from{opacity:0;transform:translate(-50%,14px) scale(.95)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
-#toast.show{animation:toast-in .42s var(--ease-spring) both}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 .anim-float{animation:floaty 7s ease-in-out infinite}
 @keyframes fox-sway{0%,100%{transform:translateY(0) rotate(-2.5deg)}50%{transform:translateY(-3px) rotate(2.5deg)}}
@@ -923,8 +924,16 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
 @keyframes confetti-fall{0%{transform:translate3d(0,-6vh,0) rotate(0deg);opacity:1}85%{opacity:1}100%{transform:translate3d(var(--drift,0px),105vh,0) rotate(var(--spin,540deg));opacity:0}}
 @keyframes ajustes-in{from{clip-path:circle(24px at var(--rx,92%) var(--ry,30px))}to{clip-path:circle(150vmax at var(--rx,92%) var(--ry,30px))}}
 .ajustes-reveal{animation:ajustes-in .58s var(--ease-ios) both}
-@property --bars-pad{syntax:"<length>";inherits:true;initial-value:120px}
-#appRoot{transition:--bars-pad .38s var(--ease-ios),background-color var(--theme-dur) var(--ease-ios)}
+/* Sin transición de --bars-pad: animar el padding de los scrolls obligaba a
+   recalcular el layout en cada frame al abrir y cerrar herramientas */
+#appRoot{transition:background-color var(--theme-dur) var(--ease-ios)}
+/* Fluidez del morph de apertura/cierre: la ventana va en su propia capa y
+   las tarjetas no repiten su animación de entrada ni durante el morph ni
+   al volver a una pantalla ya vista; mientras dura, el cristal de las
+   barras desenfoca menos para no saturar la GPU del móvil */
+.screen.morphing{will-change:transform,opacity,clip-path}
+.screen.morphing .anim-rise,.screen.no-rise .anim-rise{animation:none}
+html.morph-anim .liquid-glass-nav,html.morph-anim .liquid-glass-active,html.morph-anim .search-pill-bar{-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%)}
 @media (prefers-reduced-motion: reduce){
   :where(*,*::before,*::after){transition:none}
   body,.liquid-glass-nav,.liquid-glass-active,.tabbtn .tic,.switch::after,#appRoot,button[data-glass-ready],.calc-key,#profileBtn,.nav-indicator,#searchPillInd{transition:none}
@@ -1031,6 +1040,7 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
         <section class="card news-card anim-rise" style="--d:40ms" aria-label="Elige los temas de tus novedades">
           <div class="news-head"><p class="t">Tus temas</p><button class="refresh-btn" id="newsRefresh">↻ Actualizar</button></div>
           <div class="topic-chips" id="topicChips" role="group" aria-label="Temas de novedades"></div>
+          <p class="inline-msg" id="newsMsg" role="alert"></p>
           <p class="last-fetch" id="newsLast" style="display:none"></p>
         </section>
         <div id="newsOut"></div>
@@ -1163,6 +1173,7 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
           <div style="display:flex;justify-content:flex-end"><button class="icon-btn del" id="noteFormDel" style="display:none" aria-label="Borrar esta nota"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button></div>
           <label style="display:block"><span class="flabel">TÍTULO *</span><input type="text" id="noteTitle" placeholder="Ej. Plazos Ley 39/2015" style="font-weight:600"></label>
           <label style="display:block;margin-top:12px"><span class="flabel">NOTA</span><textarea id="noteBody" placeholder="Escribe aquí tu nota…" aria-label="Texto de la nota"></textarea></label>
+          <p class="inline-msg" id="noteMsg" role="alert"></p>
           <div class="form-row"><button class="btn-accent" id="noteSave" style="background:#E11D48">Guardar</button><button class="btn-ghost" id="noteCancel">Cancelar</button></div>
         </section>
         <div id="notesOut"></div>
@@ -1285,6 +1296,7 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
           <button class="btn-accent" id="topicAdd" style="flex:none;padding:0 18px;border-radius:22px">Añadir</button>
         </div>
         <label class="add-btn" style="display:block;text-align:center;cursor:pointer;margin-top:10px">📎 Añadir desde un archivo<input type="file" id="topicFile" accept=".txt,.md,.pdf,.docx" style="display:none"></label>
+        <p class="inline-msg" id="topicMsg" role="alert"></p>
         <div id="topicsOut"></div>
         <div class="topics-foot" id="topicsFoot" style="display:none">
           <button class="add-btn topics-hidden-toggle" id="topicsToggleHidden" role="switch" aria-checked="true" aria-label="Mostrar los temas ocultos en la lista"><span>Ver ocultos</span><span class="cnt" id="topicsHiddenCount"></span><span class="switch on" id="topicsHiddenSwitch" aria-hidden="true"></span></button>
@@ -1305,6 +1317,7 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
           <span class="flabel" style="font-size:12px;font-weight:700;color:var(--dim)">NUEVA TARJETA</span>
           <input class="field" id="fcQ" type="text" placeholder="Pregunta" aria-label="Pregunta de la tarjeta">
           <input class="field" id="fcA" type="text" placeholder="Respuesta" aria-label="Respuesta de la tarjeta">
+          <p class="inline-msg" id="fcMsg" role="alert"></p>
           <div class="form-row"><button class="btn-accent" id="fcAdd" style="background:#059669">Añadir</button></div>
         </section>
       </div></div>
@@ -1341,6 +1354,7 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
         <label style="display:block;margin-top:8px"><span style="font-size:12px;font-weight:700;color:var(--dim)">TU TEXTO</span>
         <textarea id="esqIn" style="width:100%;border:1px solid var(--border);border-radius:16px;padding:12px;background:var(--surface);min-height:150px;margin-top:6px" placeholder="Una idea por línea. Las que acaban en «:» serán apartados."></textarea></label>
         <div class="form-row"><button class="btn-accent" id="esqGen" style="background:#EA580C">🗂️ Generar</button><button class="btn-ghost" id="esqCopy" style="display:none">Copiar</button></div>
+        <p class="inline-msg" id="esqMsg" role="alert"></p>
         <div id="esqOut"></div>
       </div></div>
     </section>
@@ -1384,8 +1398,10 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
           <button type="button" class="google-btn" id="googleBtn"><span aria-hidden="true" style="font-family:var(--font-display);font-weight:800"><span style="color:#4285F4">G</span></span><span id="googleBtnTxt">Continuar con Google</span></button>
           <p class="news-desc" style="margin-top:12px">Con sesión, tus datos se sincronizan entre dispositivos. Sin sesión, se quedan en este.</p>
           <div id="googleLinked"></div>
+          <p class="inline-msg" id="accountMsg" role="alert"></p>
           <button type="button" class="btn-ghost" id="importBtn" style="width:100%;margin-top:12px;border-radius:999px;min-height:48px">Importar mis datos</button>
           <p class="news-desc" style="margin-top:8px">Desde un archivo JSON de Opokit: temas, objetivos, notas, leyes favoritas, examen y ajustes. Sustituye los datos actuales de tu cuenta.</p>
+          <p class="inline-msg" id="importMsg" role="alert"></p>
           <input type="file" id="importFile" accept=".json,application/json" hidden aria-hidden="true" tabindex="-1">
           <details style="margin-top:14px;text-align:left">
             <summary style="font-size:13px;font-weight:700;cursor:pointer">Reglas de Firestore</summary>
@@ -1399,6 +1415,7 @@ service cloud.firestore {
   }
 }</pre>
             <button type="button" class="btn-ghost" id="rulesCopy" style="margin-top:10px;padding:10px 16px">Copiar</button>
+            <p class="inline-msg" id="rulesMsg" role="alert"></p>
           </details>
         </section>
 
@@ -1543,7 +1560,6 @@ service cloud.firestore {
     </div>
   </div>
 
-  <div id="toast" role="status"></div>
   <audio id="audioEl" loop preload="none"></audio>
 </div><!-- /#appRoot -->
 
@@ -1557,7 +1573,14 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const vibrate=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
-function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
+/* Sin burbujas flotantes al pulsar o activar cosas, tampoco para errores y
+   validaciones: si algo no se puede hacer, el mensaje va integrado en la
+   propia pantalla o tarjeta (el hueco .inline-msg de cada una) y se queda
+   hasta que se corrige o la acción sale bien. */
+function inlineMsg(id,msg,info){const e=$(id);if(!e)return;e.textContent=msg;e.classList.toggle("info",!!info);e.classList.add("show")}
+function clearInlineMsg(id){const e=$(id);if(e){e.textContent="";e.classList.remove("show","info")}}
+/* Al corregir el campo, su mensaje desaparece */
+[["noteTitle","noteMsg"],["topicIn","topicMsg"],["fcQ","fcMsg"],["fcA","fcMsg"],["esqIn","esqMsg"]].forEach(([f,m])=>{const el=$(f);if(el)el.addEventListener("input",()=>clearInlineMsg(m))});
 let confirmCb=null;
 function askConfirm(title,text,yesLabel,cb){$("confirmTitle").textContent=title;$("confirmText").textContent=text;$("confirmYes").textContent=yesLabel;confirmCb=cb;$("confirmBg").classList.add("open")}
 $("confirmYes").addEventListener("click",()=>{$("confirmBg").classList.remove("open");if(confirmCb)confirmCb()});
@@ -1768,11 +1791,16 @@ const isDesktop=()=>window.matchMedia("(min-width: 900px) and (orientation: land
 
 /* ================= NAVEGACIÓN ================= */
 let tabAnimFlip={next:0,prev:0};
+let morphCleanup=null;
 let lastTabIndex=0;
 let suppressEnterAnim=false;
 function go(view){
   const from=state.view;
   if(view===from){applyLayout();return}
+  /* Si aún corre el morph de cierre/apertura de otra ventana (reabrir una
+     herramienta mientras se cierra), se remata al instante: si no, seguía
+     encogiendo la pantalla ya reabierta y se veía el tirón */
+  if(morphCleanup)morphCleanup();
   state.view=view;
   document.querySelectorAll(".plan-form").forEach(f=>{if(f.id!=="planForm"&&f.id!=="calForm")return});
   applyLayout();
@@ -1782,14 +1810,16 @@ function go(view){
     if(NAV_TABS.includes(view)&&NAV_TABS.includes(from)){
       const dir=NAV_TABS.indexOf(view)>NAV_TABS.indexOf(from)?"next":"prev";
       const cls="tab-enter-"+dir+"-"+(tabAnimFlip[dir]^=1);
-      scr.classList.remove("tab-enter-next-0","tab-enter-next-1","tab-enter-prev-0","tab-enter-prev-1");
-      void scr.offsetWidth; scr.classList.add(cls);
+      if(scr.classList.contains(cls)){scr.classList.remove(cls);void scr.offsetWidth}
+      scr.classList.add(cls);
     }else if(!NAV_TABS.includes(view)){
-      scr.classList.remove("view-enter"); void scr.offsetWidth; scr.classList.add("view-enter");
+      if(scr.classList.contains("view-enter")){scr.classList.remove("view-enter");void scr.offsetWidth}
+      scr.classList.add("view-enter");
     }
   }
   vibrate(8);
 }
+const shownViews=new Set();
 function applyLayout(){
   const desk=isDesktop(), v=state.view;
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("visible"));
@@ -1800,6 +1830,11 @@ function applyLayout(){
   }else{
     const s=$("screen-"+v); if(s)s.classList.add("visible");
   }
+  /* La animación de entrada de las tarjetas solo la primera vez que se ve
+     cada pantalla: al volver no se repite (era gran parte del lag) */
+  document.querySelectorAll(".screen.visible").forEach(s=>{
+    if(shownViews.has(s.id))s.classList.add("no-rise");else shownViews.add(s.id);
+  });
   /* Píldora activa de la barra (como en la app): cristal luminoso de ancho
      calc((100% - 6px)/4) que se desplaza con translateX en .38 s con la
      curva iOS; fuera de las pestañas desaparece encogiéndose en su sitio */
@@ -1844,19 +1879,18 @@ const MORPH_MS=360, IOS_EASE="cubic-bezier(.32,.72,.24,1)";
 const REDUCED_MOTION=window.matchMedia("(prefers-reduced-motion: reduce)");
 const seenViews=new Set();
 const viewSrcRect={};
-let morphCleanup=null;
 let barSuppressUntil=0;
 const rectOf=el=>{const r=el.getBoundingClientRect();return{left:r.left,top:r.top,width:r.width,height:r.height}};
 const morphStartTransform=(T,S)=>"translate("+(S.left-T.left)+"px,"+(S.top-T.top)+"px) scale("+(S.width/T.width)+","+(S.height/T.height)+")";
 function morphOverlayOn(scr,T){
   const host=$("screens").getBoundingClientRect();
-  scr.classList.add("morph-overlay");
+  scr.classList.add("morph-overlay","morphing");
   scr.style.left=(T.left-host.left)+"px"; scr.style.top=(T.top-host.top)+"px";
   scr.style.width=T.width+"px"; scr.style.height=T.height+"px";
   scr.style.transformOrigin="0 0";
 }
 function morphOverlayOff(scr){
-  scr.classList.remove("morph-overlay");
+  scr.classList.remove("morph-overlay","morphing");
   scr.style.left=""; scr.style.top=""; scr.style.width=""; scr.style.height="";
   scr.style.transform=""; scr.style.opacity=""; scr.style.borderRadius=""; scr.style.clipPath=""; scr.style.transformOrigin="";
 }
@@ -1865,9 +1899,13 @@ function morphShowUnder(view){const s=$("screen-"+view); if(s)s.classList.add("v
    otro morph, el anterior se remata al instante para no dejar estilos sueltos */
 function morphAnimate(scr,keyframes,dur,onDone){
   if(morphCleanup)morphCleanup();
+  document.documentElement.classList.add("morph-anim");
   const anim=scr.animate(keyframes,{duration:dur,easing:IOS_EASE,fill:"both"});
   let dead=false;
-  const finish=()=>{ if(dead)return; dead=true; if(morphCleanup===cleanup)morphCleanup=null; morphOverlayOff(scr); if(onDone)onDone(); };
+  /* Al terminar hay que cancelar la animación: con fill "both" su último
+     frame (pantalla encogida en su tarjeta, opacidad 0) seguiría aplicado
+     al reabrir la herramienta y se vería en blanco */
+  const finish=()=>{ if(dead)return; dead=true; try{anim.cancel()}catch(e){} if(morphCleanup===cleanup)morphCleanup=null; document.documentElement.classList.remove("morph-anim"); morphOverlayOff(scr); if(onDone)onDone(); };
   const cleanup=()=>{ if(dead)return; anim.cancel(); finish(); };
   morphCleanup=cleanup;
   anim.onfinish=finish; anim.oncancel=finish;
@@ -1877,6 +1915,7 @@ function morphOpen(view,srcEl){
   if(morphCleanup)morphCleanup();
   const S=srcEl?rectOf(srcEl):viewSrcRect[view];
   const from=state.view;
+  scr.classList.add("no-rise");
   suppressEnterAnim=true; go(view); suppressEnterAnim=false;
   if(!S||!S.width){applyLayout();return}
   const T=rectOf(scr); if(!T.width){applyLayout();return}
@@ -1949,6 +1988,7 @@ function openAjustes(originEl){
   const oEl=originEl||$("profileBtn");
   const oR=oEl?rectOf(oEl):null;
   const from=state.view;
+  scr.classList.add("no-rise");
   suppressEnterAnim=true; go("ajustes"); suppressEnterAnim=false;
   const T=rectOf(scr); if(!T.width){applyLayout();return}
   morphOverlayOn(scr,T);
@@ -1981,7 +2021,7 @@ function closeAjustes(){
 function attachBarMorph(bar,getView){
   if(!bar)return;
   bar.style.touchAction="none";
-  let pid=null,sx=0,sy=0,mode=null,view=null,scr=null,S=null,T=null,prog=0,fromView=null;
+  let pid=null,sx=0,sy=0,mode=null,view=null,scr=null,S=null,T=null,prog=0,fromView=null,followRaf=0,lastDy=0;
   const applyFollow=p=>{
     prog=p;
     const dx=(S.left-T.left)*(1-p), dy=(S.top-T.top)*(1-p);
@@ -1996,9 +2036,11 @@ function attachBarMorph(bar,getView){
     S=rectOf(bar); if(!S.width)return false;
     fromView=state.view;
     if(morphCleanup)morphCleanup();
+    scr.classList.add("no-rise");
     suppressEnterAnim=true; go(view); suppressEnterAnim=false;
     T=rectOf(scr); if(!T.width)return false;
     morphOverlayOn(scr,T);
+    document.documentElement.classList.add("morph-anim");
     if(fromView!==view)morphShowUnder(fromView);
     seenViews.add(view);
     applyFollow(0);
@@ -2028,10 +2070,14 @@ function attachBarMorph(bar,getView){
       else if(Math.abs(dx)>12||dy>12)mode="off";
       else return;
     }
-    if(mode==="morph")applyFollow(Math.min(1,Math.max(0,-dy/Math.max(1,T.height-S.height))));
+    if(mode==="morph"){
+      lastDy=dy;
+      if(!followRaf)followRaf=requestAnimationFrame(()=>{followRaf=0;if(mode==="morph")applyFollow(Math.min(1,Math.max(0,-lastDy/Math.max(1,T.height-S.height))))});
+    }
   },{passive:true});
   const end=e=>{
     if(pid===null||e.pointerId!==pid)return;
+    if(followRaf){cancelAnimationFrame(followRaf);followRaf=0}
     const dy=e.clientY-sy; pid=null;
     if(mode==="morph")finishFollow(dy<-56||prog>.45);
     mode=null;
@@ -2100,7 +2146,7 @@ window.addEventListener("resize",applyLayout);
   const applies=v=>(TOOL_SCREENS.includes(v)&&v!=="ajustes")||(v==="sonidos"&&typeof player!=="undefined"&&!!player.id);
   document.querySelectorAll(".screen").forEach(scrEl=>{
     const scEl=scrEl.querySelector(".scroll"); if(!scEl)return;
-    let sx=null,sy=null,mode=null,view=null,scr=null,T=null,S=null,kind=null,prog=0,forcedBar=false;
+    let sx=null,sy=null,mode=null,view=null,scr=null,T=null,S=null,kind=null,prog=0,forcedBar=false,dragRaf=0,lastDy=0;
     const startDrag=()=>{
       view=state.view; scr=$("screen-"+view); if(!scr)return false;
       T=rectOf(scr); if(!T.width)return false;
@@ -2115,6 +2161,8 @@ window.addEventListener("resize",applyLayout);
       }
       if(!S)S=viewSrcRect[view]||null;
       if(morphCleanup)morphCleanup();
+      scr.classList.add("morphing");
+      document.documentElement.classList.add("morph-anim");
       return true;
     };
     const applyDrag=dy=>{
@@ -2150,10 +2198,14 @@ window.addEventListener("resize",applyLayout);
         else if(Math.abs(dx)>10||dy<-8||scEl.scrollTop>0)mode="off";
         else return;
       }
-      if(mode==="drag")applyDrag(dy);
+      if(mode==="drag"){
+        lastDy=dy;
+        if(!dragRaf)dragRaf=requestAnimationFrame(()=>{dragRaf=0;if(mode==="drag")applyDrag(lastDy)});
+      }
     },{passive:true});
     scEl.addEventListener("touchend",e=>{
       if(sy===null)return;
+      if(dragRaf){cancelAnimationFrame(dragRaf);dragRaf=0;if(mode==="drag")applyDrag(lastDy)}
       const dy=e.changedTouches[0].clientY-sy; sy=null;
       if(mode==="drag")finishDrag(dy>90);
       else if(REDUCED_MOTION.matches&&dy>90&&scEl.scrollTop<=0&&applies(state.view))closeCurrent();
@@ -2287,11 +2339,9 @@ function makePlanForm(prefix,getDay,onSaved){
     if(F.editingId!==null){
       const arr=state.plan[F.editingDay]||[];const it=arr.find(x=>x.id===F.editingId);
       if(it)Object.assign(it,data);
-      toast("Objetivo actualizado");
     }else{
       const day=getDay();
       (state.plan[day]=state.plan[day]||[]).push(Object.assign({id:uid++,done:false},data));
-      toast("Objetivo añadido a "+fmtDayLong(day));
     }
     close();
   });
@@ -2307,7 +2357,7 @@ function wirePlanList(container,getViewDay,form){
     for(const dk of Object.keys(state.plan)){const f=state.plan[dk].find(x=>x.id===id);if(f){ownerDay=dk;item=f;break}}
     if(!item)return;
     if(act==="toggle"){item.done=!item.done;vibrate(10);refreshPlan()}
-    else if(act==="move"){item.day=undefined;state.plan[ownerDay]=state.plan[ownerDay].filter(x=>x.id!==id);(state.plan[getViewDay()]=state.plan[getViewDay()]||[]).push(item);toast("Objetivo traído a este día");refreshPlan()}
+    else if(act==="move"){item.day=undefined;state.plan[ownerDay]=state.plan[ownerDay].filter(x=>x.id!==id);(state.plan[getViewDay()]=state.plan[getViewDay()]||[]).push(item);refreshPlan()}
     else if(act==="edit"){
       if(form.editingId===id){form.close()}else{form.open(ownerDay,item)}
       refreshPlan();
@@ -2315,7 +2365,7 @@ function wirePlanList(container,getViewDay,form){
     else if(act==="del"){
       askConfirm("¿Borrar este objetivo?","«"+item.title+"» se borrará.","Sí, borrar",()=>{
         state.plan[ownerDay]=state.plan[ownerDay].filter(x=>x.id!==id);
-        toast("Objetivo borrado");refreshPlan();
+        refreshPlan();
       });
     }
   });
@@ -2415,8 +2465,8 @@ $("calNext").addEventListener("click",()=>{calDir=1;calCursor.m++;if(calCursor.m
 $("calToday").addEventListener("click",()=>{const d=new Date();calCursor={y:d.getFullYear(),m:d.getMonth()};calSel=todayKey();calForm.close();renderCalendar()});
 $("calAddBtn").addEventListener("click",()=>calForm.open(calSel,null));
 $("calExamBtn").addEventListener("click",()=>{
-  if(state.examDate===calSel){state.examDate="";toast("Fecha del examen retirada")}
-  else{state.examDate=calSel;toast(state.examDate?"🎯 Examen fijado el "+fmtDayLong(calSel):"")}
+  if(state.examDate===calSel){state.examDate=""}
+  else{state.examDate=calSel}
   renderCalendar();renderTemas();
 });
 wirePlanList($("calDayBody"),()=>calSel,calForm);
@@ -3804,8 +3854,8 @@ $("lawSearchClear").addEventListener("click",()=>{$("lawSearch").value="";state.
 $("lawsOut").addEventListener("click",e=>{
   const b=e.target.closest("[data-fav]");if(!b)return;
   const k=b.dataset.fav;
-  if(state.lawFavs.has(k)){state.lawFavs.delete(k);toast("Quitada de tus favoritos")}
-  else{state.lawFavs.add(k);toast("Añadida a tus favoritos ★")}
+  if(state.lawFavs.has(k)){state.lawFavs.delete(k)}
+  else{state.lawFavs.add(k)}
   vibrate(10);renderLaws();
 });
 
@@ -3889,6 +3939,7 @@ $("topicChips").addEventListener("click",e=>{
   const b=e.target.closest("[data-topic]");if(!b)return;
   const id=b.dataset.topic;
   state.newsTopics.has(id)?state.newsTopics.delete(id):state.newsTopics.add(id);
+  if(state.newsTopics.size)clearInlineMsg("newsMsg");
   renderNewsTopics();
 });
 async function loadNews(manual){
@@ -3922,10 +3973,10 @@ async function loadNews(manual){
   state.newsSearching=false;
   $("newsRefresh").textContent="↻ Actualizar";
   renderNewsTopics();
-  if(manual&&ok)toast("Novedades actualizadas");
 }
 function refreshNews(){
-  if(state.newsTopics.size===0){toast("Elige un tema");return}
+  if(state.newsTopics.size===0){inlineMsg("newsMsg","Elige un tema");return}
+  clearInlineMsg("newsMsg");
   loadNews(true);
 }
 $("newsRefresh").addEventListener("click",refreshNews);
@@ -4109,7 +4160,6 @@ $("pbRot").addEventListener("click",e=>{
   const r=Number(b.dataset.rot);
   player.rotation=player.rotation===r?0:r;
   setRotationTimer();paintPlayer();
-  toast(player.rotation?"Rotación activada: cada "+player.rotation+" s":"Rotación desactivada");
 });
 $("tempoRange").addEventListener("input",e=>{
   player.tempo=Number(e.target.value)/100;
@@ -4381,11 +4431,25 @@ function lgQueueScan(){
   lgScanQueued = true;
   requestAnimationFrame(() => { lgScanQueued = false; lgScanButtons(); });
 }
-new MutationObserver(lgQueueScan).observe(document.body, { childList: true, subtree: true });
-/* Cuando un botón cambia de clase (un chip que se enciende, una pestaña de modo), su color propio se relee y el cristal se repinta */
-new MutationObserver(() => {
+/* Solo se busca botones nuevos si lo añadido puede contener alguno: al abrir
+   y cerrar herramientas hay muchas mutaciones sin botones y barrer todo el
+   documento en cada una metía lag en la animación */
+new MutationObserver(muts => {
+  for (const m of muts){
+    for (const n of m.addedNodes){
+      if (n.nodeType === 1 && (n.tagName === "BUTTON" || n.querySelector("button"))){ lgQueueScan(); return; }
+    }
+    for (const n of m.removedNodes){
+      if (n.nodeType === 1 && (n.tagName === "BUTTON" || n.querySelector("button"))){ lgQueueScan(); return; }
+    }
+  }
+}).observe(document.body, { childList: true, subtree: true });
+/* Cuando un botón cambia de clase (un chip que se enciende, una pestaña de modo), su color propio se relee y el cristal se repinta. Solo el botón que cambió: antes cualquier cambio de clase en la página (abrir una herramienta cambia muchas) releía y repintaba TODOS los botones de cristal, con un clon y un getComputedStyle por botón, en pleno morph */
+new MutationObserver(muts => {
   const animating = document.documentElement.classList.contains("theme-anim");
+  const targets = animating ? null : new Set(muts.map(m => m.target));
   for (const [el, rec] of lgBtnViews){
+    if (targets && !targets.has(el)) continue;
     const next = lgBtnColor(el);
     if (animating && next.some((v, i) => Math.abs(v - rec.st.color[i]) > 0.004)){
       rec.st.colorFrom = lgBtnEffectiveColor(rec.st);
@@ -5248,7 +5312,6 @@ setInterval(()=>{
     pomo.remaining-=0.1;changed=true;
     if(pomo.remaining<=0){
       pomo.running=false;beep(3);vibrate([80,40,80]);
-      toast(pomo.mode==="focus"?"🍅 Bloque completado":"Descanso terminado");
       pomoAdvance(true);
     }
     if(state.view==="pomodoro")paintPomo();
@@ -5260,7 +5323,6 @@ setInterval(()=>{
       state.stats.todayMin+=Math.round(cuenta.total/60);paintStats();
       beep(4);vibrate([120,60,120]);
       $("cuentaWrap").classList.remove("animate-shake");void $("cuentaWrap").offsetWidth;$("cuentaWrap").classList.add("animate-shake");
-      toast("⏳ ¡Tiempo terminado! "+cuenta.label);
     }
     if(state.view==="cuenta")paintCuenta();
   }
@@ -5532,7 +5594,7 @@ function renderCalcHist(){
 }
 $("calcHistBtn").addEventListener("click",()=>{calcHistOpen=!calcHistOpen;renderCalcHist()});
 $("calcHistClose").addEventListener("click",()=>{calcHistOpen=false;renderCalcHist()});
-$("calcHistClear").addEventListener("click",()=>{calcHist=[];calcHistOpen=false;renderCalcHist();toast("Historial limpio")});
+$("calcHistClear").addEventListener("click",()=>{calcHist=[];calcHistOpen=false;renderCalcHist()});
 $("calcHistList").addEventListener("click",e=>{
   const b=e.target.closest("[data-hist]");if(!b)return;
   const hh=calcHist[Number(b.dataset.hist)];
@@ -5592,6 +5654,7 @@ function renderNotes(){
     :'<div class="empty-box"><p class="e">📝</p><p class="t">'+(state.notes.length?"Ninguna nota coincide":"Sin notas todavía")+'</p><p class="d">'+(state.notes.length?"Prueba con otra palabra.":"Pulsa «+ Nueva» y escribe la primera.")+"</p></div>";
 }
 function openNoteForm(note){
+  clearInlineMsg("noteMsg");
   noteEditing=note?note.id:null;
   $("noteTitle").value=note?note.title:"";
   $("noteBody").value=note?note.body:"";
@@ -5606,18 +5669,18 @@ $("noteNewBtn").addEventListener("click",()=>{$("noteForm").style.display==="non
 $("noteCancel").addEventListener("click",closeNoteForm);
 $("noteSave").addEventListener("click",()=>{
   const title=$("noteTitle").value.trim();
-  if(!title){toast("La nota necesita un título");$("noteTitle").focus();return}
+  if(!title){inlineMsg("noteMsg","La nota necesita un título");$("noteTitle").focus();return}
   const body=$("noteBody").value.trim();
   if(noteEditing!==null){const n=state.notes.find(x=>x.id===noteEditing);if(n){n.title=title;n.body=body}}
   else state.notes.unshift({id:uid++,title:title,body:body});
-  closeNoteForm();renderNotes();renderSearch();toast("Nota guardada");
+  closeNoteForm();renderNotes();renderSearch();
 });
 function deleteNote(id){
   const n=state.notes.find(x=>x.id===id);if(!n)return;
   askConfirm("¿Borrar esta nota?","«"+n.title+"» se borrará.","Sí, borrar",()=>{
     state.notes=state.notes.filter(x=>x.id!==id);
     if(noteEditing===id)closeNoteForm();
-    renderNotes();renderSearch();toast("Nota borrada");
+    renderNotes();renderSearch();
   });
 }
 $("noteFormDel").addEventListener("click",()=>{if(noteEditing!==null)deleteNote(noteEditing)});
@@ -6070,10 +6133,6 @@ function refreshTopicCard(t){
   }
   renderTemasSummary();
 }
-function topicStatusToast(t){
-  const s=TOPIC_STATUS.find(x=>x.id===countedTopicStatus(t));
-  if(s)toast(s.label+" · "+t.title);
-}
 function markDominado(t,anchor){
   if(t.status==="dominado")return;
   t.status="dominado";
@@ -6088,7 +6147,6 @@ function markDominado(t,anchor){
   }
   refreshTopicCard(t);
   saveTopicsNow();
-  topicStatusToast(t);
 }
 function unmarkDominado(t,anchor){
   if(t.status!=="dominado")return;
@@ -6097,17 +6155,14 @@ function unmarkDominado(t,anchor){
   refreshTopicCard(t);
   if(card)retractDominadoTint(card,anchor?anchor.querySelector("button"):null);
   saveTopicsNow();
-  topicStatusToast(t);
 }
 function hideTopic(t){
   t.hidden=true;
   topicsChanged();
-  toast("Tema oculto · ya no te lo llevas");
 }
 function deleteTopic(t){
   state.topics=state.topics.filter(x=>x.id!==t.id);
   topicsChanged();
-  toast("Tema borrado");
 }
 function startEditTopic(t){
   editingTopicId=t.id;topicEditError="";
@@ -6127,14 +6182,14 @@ function addTopics(titles){
 $("topicAdd").addEventListener("click",()=>{
   const v=$("topicIn").value.trim();if(!v)return;
   const r=addTopics([v]);$("topicIn").value="";topicsChanged();
-  toast(r.added?"Tema añadido":"Ya estaba en tu lista");
+  if(!r.added)inlineMsg("topicMsg","Ya estaba en tu lista");else clearInlineMsg("topicMsg");
 });
 $("topicIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("topicAdd").click()});
 $("topicFile").addEventListener("change",e=>{
   const f=e.target.files[0];e.target.value="";
   if(!f)return;
-  if(!/\.(txt|md)$/i.test(f.name)){toast("Solo archivos .txt o .md");return}
-  if(f.size>20*1024*1024){toast("El archivo pasa de 20 MB");return}
+  if(!/\.(txt|md)$/i.test(f.name)){inlineMsg("topicMsg","Solo archivos .txt o .md");return}
+  if(f.size>20*1024*1024){inlineMsg("topicMsg","El archivo pasa de 20 MB");return}
   const rd=new FileReader();
   rd.onload=()=>{
     const text=String(rd.result||"");
@@ -6142,8 +6197,8 @@ $("topicFile").addEventListener("change",e=>{
     const numbered=lines.filter(s=>/^(\d+[\.\)\-:]|tema\s+\d+)/i.test(s));
     const use=numbered.length>=2?numbered:lines;
     const r=addTopics(use);
+    clearInlineMsg("topicMsg");
     topicsChanged();
-    toast("✨ "+r.added+" temas añadidos"+(r.dupe?" · "+r.dupe+" ya estaban":""));
   };
   rd.readAsText(f);
 });
@@ -6158,16 +6213,15 @@ $("topicsOut").addEventListener("click",e=>{
       const layer=card.querySelector(".dominado-tint");
       if(layer)retractDominadoTint(card,btn);
     }
-    refreshTopicCard(t);saveTopicsNow();topicStatusToast(t);
+    refreshTopicCard(t);saveTopicsNow();
   }
   else if(act==="resumen"){
     t.summary=!t.summary;
     refreshTopicCard(t);saveTopicsNow();
-    toast(t.summary?"📄 Resumen hecho · "+t.title:"Resumen quitado · "+t.title);
   }
   else if(act==="seen+"){t.seen++;refreshTopicCard(t);saveTopicsNow()}
   else if(act==="seen-"){t.seen=Math.max(0,t.seen-1);refreshTopicCard(t);saveTopicsNow()}
-  else if(act==="show"){t.hidden=false;topicsChanged();toast("Tema visible · te lo llevas")}
+  else if(act==="show"){t.hidden=false;topicsChanged()}
   else if(act==="dominado-fallback"){
     const anchor=btn.closest("[data-dominado]");
     if(t.status==="dominado")unmarkDominado(t,anchor);else markDominado(t,anchor);
@@ -6183,7 +6237,7 @@ $("topicsOut").addEventListener("click",e=>{
     if(!v){topicEditError="Escribe el nombre del tema.";renderTemas();return}
     if(state.topics.some(x=>x.id!==t.id&&norm(x.title)===norm(v))){topicEditError="Ya hay un tema con ese nombre.";renderTemas();return}
     t.title=v;editingTopicId=null;topicEditError="";
-    topicsChanged();toast("Tema actualizado");
+    topicsChanged();
   }
   else if(act==="edit-cancel"){editingTopicId=null;topicEditError="";renderTemas()}
 });
@@ -6196,11 +6250,10 @@ $("topicsToggleHidden").addEventListener("click",()=>{
   state.showHiddenTopics=!state.showHiddenTopics;
   renderTemas();
   saveTopicsNow();
-  toast(state.showHiddenTopics?"Temas ocultos visibles en la lista":"Temas ocultos escondidos de la lista");
 });
 $("topicsDeleteAll").addEventListener("click",()=>{
   askConfirm("¿Borrar todos los temas?","Se borrarán los "+state.topics.length+" temas. Las tarjetas quedarán sin tema.","Sí, borrar todos",()=>{
-    state.topics=[];editingTopicId=null;topicsChanged();toast("Todos los temas borrados");
+    state.topics=[];editingTopicId=null;topicsChanged();
   });
 });
 
@@ -6231,13 +6284,14 @@ function renderTests(){
 }
 $("testsOut").addEventListener("click",e=>{
   const d=e.target.closest("[data-fcdel]");if(!d)return;
-  fc.cards.splice(Number(d.dataset.fcdel),1);fc.flipped=false;renderTests();toast("Tarjeta borrada");
+  fc.cards.splice(Number(d.dataset.fcdel),1);fc.flipped=false;renderTests();
 });
 $("fcAdd").addEventListener("click",()=>{
   const q=$("fcQ").value.trim(),a=$("fcA").value.trim();
-  if(!q||!a){toast("Escribe la pregunta y la respuesta");return}
+  if(!q||!a){inlineMsg("fcMsg","Escribe la pregunta y la respuesta");$(!q?"fcQ":"fcA").focus();return}
+  clearInlineMsg("fcMsg");
   fc.cards.push({q:q,a:a,known:null});fc.idx=fc.cards.length-1;fc.flipped=false;
-  $("fcQ").value="";$("fcA").value="";renderTests();toast("Tarjeta añadida");
+  $("fcQ").value="";$("fcA").value="";renderTests();
 });
 
 /* ================= BAREMO Y NOTA ================= */
@@ -6292,7 +6346,7 @@ let esqText="";
 $("esqGen").addEventListener("click",()=>{
   const raw=$("esqIn").value;
   const lines=raw.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-  if(!lines.length){toast("Pega primero tu texto");return}
+  if(!lines.length){inlineMsg("esqMsg","Pega primero tu texto");$("esqIn").focus();return}
   const isHead=s=>/:$/.test(s)||(/^[\d]+[\.\)]/.test(s)&&s.length<70)||(s.length<60&&!/[.,;]$/.test(s)&&s.replace(/[^A-ZÁÉÍÓÚÑ]/g,"").length>=Math.max(4,s.replace(/[^A-Za-zÁÉÍÓÚáéíóúñ]/g,"").length*0.6));
   let h='<section class="card anim-pop" style="margin-top:16px" aria-label="Esquema generado">',txt="";
   let inList=false;
@@ -6309,14 +6363,14 @@ $("esqGen").addEventListener("click",()=>{
   if(inList)h+="</ul>";
   h+="</section>";
   esqText=txt.trim();
+  clearInlineMsg("esqMsg");
   $("esqOut").innerHTML=h;
   $("esqCopy").style.display="block";
-  toast("Esquema generado 🗂️");
 });
 $("esqCopy").addEventListener("click",()=>{
   if(!esqText)return;
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(esqText).then(()=>toast("Esquema copiado"),()=>toast("No se pudo copiar"));
-  else toast("No se pudo copiar");
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(esqText).then(()=>clearInlineMsg("esqMsg"),()=>inlineMsg("esqMsg","No se pudo copiar"));
+  else inlineMsg("esqMsg","No se pudo copiar");
 });
 
 /* ================= PROBABILIDAD Y SORTEO ================= */
@@ -6441,7 +6495,6 @@ function msAnimateTo(target,velocity){
 function msPick(dark){
   if(effectiveDark()===dark){syncModeSwitch();return}
   setMode(dark?"dark":"light");
-  toast(dark?"Oscuro 🌙":"Claro ☀️");
 }
 function syncModeSwitch(){
   const on=effectiveDark();
@@ -6555,7 +6608,6 @@ function syncModeSwitch(){
 })();
 document.querySelectorAll(".mode-chip").forEach(b=>b.addEventListener("click",()=>{
   setMode(b.dataset.mode);
-  toast("Apariencia: "+b.textContent);
 }));
 /* Oscuro Pro es un botón pulsable, no un slider: un toque lo enciende
    (negro puro) o lo apaga (oscuro normal), con el mismo fundido de
@@ -6563,8 +6615,8 @@ document.querySelectorAll(".mode-chip").forEach(b=>b.addEventListener("click",()
    pone syncModeSwitch. */
 modeProBtn.addEventListener("click",()=>{
   if(modeProBtn.disabled)return;
-  if(state.mode==="dark-pro"){setMode("dark");toast("Oscuro normal")}
-  else{setMode("dark-pro");toast("Oscuro Pro ⚫")}
+  if(state.mode==="dark-pro"){setMode("dark")}
+  else{setMode("dark-pro")}
 });
 function setPastel(p){
   state.pastel=p;
@@ -6576,7 +6628,7 @@ function renderPastels(){
   $("pastelGrid").innerHTML=PASTELS.map(t=>'<button class="pastel-card" data-pastel="'+t.id+'" aria-pressed="'+(state.pastel===t.id)+'"><span class="pn"><b>'+esc(t.name)+(state.pastel===t.id?' <span style="color:var(--accent)">✓</span>':"")+"</b></span><span class=\"swatches\" aria-hidden=\"true\">"+t.sw.map(c=>'<i style="background:'+c+'"></i>').join("")+"</span></button>").join("");
   $("foxThemeCheck").textContent=state.pastel==="zorro"?"✓":"";
 }
-$("pastelGrid").addEventListener("click",e=>{const b=e.target.closest("[data-pastel]");if(!b)return;setPastel(b.dataset.pastel);toast(b.dataset.pastel==="ninguno"?"Tema pastel desactivado":"Tema "+b.querySelector("b").textContent.replace(" ✓","")+" aplicado 🎨")});
+$("pastelGrid").addEventListener("click",e=>{const b=e.target.closest("[data-pastel]");if(!b)return;setPastel(b.dataset.pastel)});
 /* Accesos rápidos */
 const QUICK_DEFS=[
  {kind:"calendario",label:"Calendario",cls:"quick-cal",inner:'<span style="font-size:8px;font-weight:700">HOY</span>'},
@@ -6615,7 +6667,6 @@ $("quickSettings").addEventListener("click",e=>{
   const b=e.target.closest("[data-quick]");if(!b)return;
   state.quickTargets[b.dataset.quick]=b.dataset.target;
   renderQuickSettings();
-  toast("Acceso rápido actualizado");
 });
 /* Las flechas mueven la selección del radiogrupo (y el foco con ella), como en el control segmentado del repositorio */
 $("quickSettings").addEventListener("keydown",e=>{
@@ -6662,7 +6713,6 @@ $("tabletSettings").addEventListener("click",e=>{
   renderTabletSetting();
   applyLayout();
   if(window.__fbSaveNow)window.__fbSaveNow();
-  toast("Panel derecho: "+(state.tabletRight==="temas"?"Temas":"Calendario"));
 });
 $("tabletSettings").addEventListener("keydown",e=>{
   const b=e.target.closest?e.target.closest("[data-tablet-right]"):null;
@@ -6704,9 +6754,9 @@ function renderGoogle(){
 $("googleBtn").addEventListener("click",()=>{
   if(window.fbUser){if(window.fbSignOut)window.fbSignOut()}
   else if(window.fbSignInGoogle)window.fbSignInGoogle();
-  else toast("Conectando…");
+  else inlineMsg("accountMsg","Conectando…",true);
 });
-$("foxThemeBtn").addEventListener("click",()=>{setPastel("zorro");toast("Tema del zorro aplicado 🦊")});
+$("foxThemeBtn").addEventListener("click",()=>{setPastel("zorro")});
 
 /* ================= INICIO: cabecera, zorro y accesos ================= */
 (function(){
@@ -6775,7 +6825,7 @@ $("foxBtn").addEventListener("click",()=>{
     vibrate([30,40,30]);
   }
 });
-$("secretApply").addEventListener("click",()=>{$("secretBg").classList.remove("open");setPastel("zorro");toast("Tema del zorro aplicado 🦊")});
+$("secretApply").addEventListener("click",()=>{$("secretBg").classList.remove("open");setPastel("zorro")});
 $("secretLater").addEventListener("click",()=>$("secretBg").classList.remove("open"));
 $("secretScrim").addEventListener("click",()=>$("secretBg").classList.remove("open"));
 
@@ -6831,7 +6881,7 @@ function fbSetStatus(msg){
 window.fbAuthError=function(msg){
   const e=document.getElementById("authErr");
   if(e){e.style.display="block";e.textContent=msg}
-  else toast(msg);
+  else inlineMsg("accountMsg",msg);
 };
 function fbErrMsg(err){
   const code=err&&err.code?err.code:"";
@@ -6929,7 +6979,8 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 window.addEventListener("beforeunload",()=>{fbSave()});
 
 window.fbSignInGoogle=function(){
-  if(!fbAuth){toast("Conectando…");return}
+  if(!fbAuth){inlineMsg("accountMsg","Conectando…",true);return}
+  clearInlineMsg("accountMsg");
   const prov=new firebase.auth.GoogleAuthProvider();
   fbAuth.signInWithPopup(prov).catch(err=>{
     if(err&&(err.code==="auth/popup-blocked"||err.code==="auth/operation-not-supported-in-this-environment"||err.code==="auth/cancelled-popup-request")){
@@ -6940,7 +6991,8 @@ window.fbSignInGoogle=function(){
   });
 };
 window.fbEmailAuth=function(mode){
-  if(!fbAuth){toast("Conectando…");return}
+  if(!fbAuth){inlineMsg("accountMsg","Conectando…",true);return}
+  clearInlineMsg("accountMsg");
   const emEl=document.getElementById("authEmail"), pwEl=document.getElementById("authPass");
   const em=emEl?emEl.value.trim():"", pw=pwEl?pwEl.value:"";
   if(!em||!pw){window.fbAuthError("Escribe tu correo y tu contraseña.");return}
@@ -6952,7 +7004,7 @@ window.fbEmailAuth=function(mode){
 window.fbSignOut=function(){
   if(!fbAuth)return;
   fbReady=false;
-  fbAuth.signOut().then(()=>toast("Sesión cerrada.")).catch(()=>{});
+  fbAuth.signOut().catch(()=>{});
 };
 
 /* ================= IMPORTAR MIS DATOS =================
@@ -7216,8 +7268,9 @@ function impApply(imp){
   const btn=document.getElementById("importBtn"),input=document.getElementById("importFile");
   if(!btn||!input)return;
   btn.addEventListener("click",()=>{
-    if(!window.fbUser){toast("Inicia sesión primero: la importación se guarda en tu cuenta.");return}
-    if(!fbReady){toast("Espera un momento: tus datos aún se están cargando.");return}
+    if(!window.fbUser){inlineMsg("importMsg","Inicia sesión primero: la importación se guarda en tu cuenta.");return}
+    if(!fbReady){inlineMsg("importMsg","Espera un momento: tus datos aún se están cargando.",true);return}
+    clearInlineMsg("importMsg");
     input.value="";
     input.click();
   });
@@ -7225,7 +7278,7 @@ function impApply(imp){
     const file=input.files&&input.files[0];
     input.value="";
     if(!file)return;
-    const invalid=()=>toast("Ese archivo no es un JSON válido de Opokit. No se ha cambiado nada.");
+    const invalid=()=>inlineMsg("importMsg","Ese archivo no es un JSON válido de Opokit. No se ha cambiado nada.");
     const read=file.text?file.text():new Promise((res,rej)=>{
       const r=new FileReader();
       r.onload=()=>res(r.result);
@@ -7235,17 +7288,17 @@ function impApply(imp){
     read.then(text=>{
       const imp=impParse(String(text));
       if(!imp){invalid();return}
-      if(!window.fbUser||!fbReady){toast("Inicia sesión para importar tus datos en tu cuenta.");return}
+      if(!window.fbUser||!fbReady){inlineMsg("importMsg","Inicia sesión para importar tus datos en tu cuenta.");return}
       askConfirm("¿Importar tus datos?",
         "Se sustituirán en tu cuenta: "+impSummary(imp)+". Lo que tengas ahora de eso se perderá.",
         "Sí, importar",
         ()=>{
           impApply(imp).then(ok=>{
             if(ok){
+              clearInlineMsg("importMsg");
               fbSetStatus("Datos importados ✓ "+impSummary(imp));
-              toast("Datos importados ✓ "+impSummary(imp));
             }else{
-              toast("Datos importados en este dispositivo; aún no se han podido guardar en Firebase. Se reintentará solo.");
+              inlineMsg("importMsg","Datos importados en este dispositivo; aún no se han podido guardar en Firebase. Se reintentará solo.");
             }
           });
         });
@@ -7257,8 +7310,8 @@ function impApply(imp){
   const copyBtn=document.getElementById("rulesCopy");
   if(copyBtn)copyBtn.addEventListener("click",()=>{
     const txt=document.getElementById("firestoreRules").textContent;
-    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(()=>toast("Reglas copiadas ✓")).catch(()=>toast("No se pudo copiar: selecciónalas a mano"));
-    else toast("Selecciónalas y cópialas a mano");
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(()=>clearInlineMsg("rulesMsg"),()=>inlineMsg("rulesMsg","No se pudo copiar: selecciónalas a mano"));
+    else inlineMsg("rulesMsg","Selecciónalas y cópialas a mano");
   });
   if(typeof firebase==="undefined"){
     window.fbSyncMsg="Sin conexión con Firebase: sin cuenta ni nube.";
@@ -7293,7 +7346,6 @@ function impApply(imp){
             fbSave();
             fbSetStatus("Cuenta lista ✓");
           }
-          toast("Sesión iniciada: "+(user.email||""));
         })
         .catch(err=>{
           fbReady=true;
