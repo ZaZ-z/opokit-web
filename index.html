@@ -725,6 +725,17 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
    «zoom raro» al abrir el menú), así que estos dos hosts quedan exentos */
 .dominado-glass,.opciones-glass{transition:none}
 .dominado-glass:active,.opciones-glass:active{scale:none}
+/* Pie de la lista de temas: interruptor para mostrar u ocultar los temas
+   ocultos en la lista, al lado de «Eliminar todos» */
+.topics-foot{display:flex;gap:8px;margin-top:14px}
+.topics-foot .add-btn{margin-top:0;flex:1;min-width:0;padding:12px 8px;font-size:13.5px}
+.topics-foot .topics-hidden-toggle{display:flex;align-items:center;justify-content:center;gap:8px;flex:1.25}
+.topics-hidden-toggle .switch{display:block;width:40px;height:24px;min-height:24px}
+.topics-hidden-toggle .switch::after{width:18px;height:18px}
+.topics-hidden-toggle .switch.on::after{left:18px}
+.topics-hidden-toggle .cnt{font-variant-numeric:tabular-nums;font-weight:800;color:var(--dim)}
+.topics-hidden-toggle:disabled{opacity:.45;cursor:default}
+.topics-hidden-toggle:disabled:active{scale:none}
 .topic-card .row{position:relative;display:flex;align-items:center;gap:8px}
 .topic-card .tt{flex:1;min-width:0;font-weight:600;font-size:14px;text-align:left}
 .status-chip{flex-shrink:0;font-size:11px;font-weight:700;border-radius:999px;padding:4px 10px;border:1px solid var(--border);background:var(--surface2);min-height:28px}
@@ -1290,7 +1301,10 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
         </div>
         <label class="add-btn" style="display:block;text-align:center;cursor:pointer;margin-top:10px">📎 Añadir desde un archivo<input type="file" id="topicFile" accept=".txt,.md,.pdf,.docx" style="display:none"></label>
         <div id="topicsOut"></div>
-        <button class="add-btn" id="topicsDeleteAll" style="display:none;color:#DC2626">🗑 Eliminar todos</button>
+        <div class="topics-foot" id="topicsFoot" style="display:none">
+          <button class="add-btn topics-hidden-toggle" id="topicsToggleHidden" role="switch" aria-checked="true" aria-label="Mostrar los temas ocultos en la lista"><span>Ver ocultos</span><span class="cnt" id="topicsHiddenCount"></span><span class="switch on" id="topicsHiddenSwitch" aria-hidden="true"></span></button>
+          <button class="add-btn" id="topicsDeleteAll" style="color:#DC2626">🗑 Eliminar todos</button>
+        </div>
       </div></div>
     </section>
 
@@ -1794,6 +1808,7 @@ const state={
   stats:{todayMin:0,pomos:0},
   quickTargets:{calendario:"opokit",calculadora:"opokit",notas:"opokit"},
   tabletRight:"calendario",
+  showHiddenTopics:true,  // interruptor de Temas: mostrar los temas ocultos en la lista
   googleEmail:"", foxUnlocked:false,
   mode:"sistema", pastel:"ninguno"
 };
@@ -6003,8 +6018,20 @@ function renderTemas(){
   const normalized=normalizeTopics();
   unmountGlassIn($("topicsOut"));
   renderTemasSummary();
-  $("topicsOut").innerHTML=state.topics.map(topicCardHTML).join("");
-  $("topicsDeleteAll").style.display=state.topics.length?"block":"none";
+  /* Interruptor junto a «Eliminar todos»: con él apagado, los temas ocultos
+     no salen en la lista (siguen sin contar en el progreso, como siempre) */
+  const hiddenCount=state.topics.filter(t=>t.hidden).length;
+  const listed=state.showHiddenTopics?state.topics:state.topics.filter(t=>!t.hidden);
+  $("topicsOut").innerHTML=listed.length
+    ? listed.map(topicCardHTML).join("")
+    : (state.topics.length?'<p class="empty-txt">Todos tus temas están ocultos y no se muestran. Activa «Ver ocultos» para verlos.</p>':"");
+  $("topicsFoot").style.display=state.topics.length?"flex":"none";
+  const toggle=$("topicsToggleHidden");
+  toggle.setAttribute("aria-checked",String(state.showHiddenTopics));
+  toggle.setAttribute("aria-label","Mostrar los temas ocultos en la lista ("+hiddenCount+(hiddenCount===1?" oculto":" ocultos")+")");
+  toggle.disabled=hiddenCount===0;
+  $("topicsHiddenSwitch").classList.toggle("on",state.showHiddenTopics);
+  $("topicsHiddenCount").textContent=hiddenCount?"· "+hiddenCount:"";
   mountTopicGlass();
   if(editingTopicId!==null){
     const inp=$("topicEditIn");
@@ -6167,6 +6194,12 @@ $("topicsOut").addEventListener("keydown",e=>{
   if(e.target.id!=="topicEditIn")return;
   if(e.key==="Enter"){e.preventDefault();const b=document.querySelector('[data-tact="edit-save"]');if(b)b.click()}
   if(e.key==="Escape"){editingTopicId=null;topicEditError="";renderTemas()}
+});
+$("topicsToggleHidden").addEventListener("click",()=>{
+  state.showHiddenTopics=!state.showHiddenTopics;
+  renderTemas();
+  saveTopicsNow();
+  toast(state.showHiddenTopics?"Temas ocultos visibles en la lista":"Temas ocultos escondidos de la lista");
 });
 $("topicsDeleteAll").addEventListener("click",()=>{
   askConfirm("¿Borrar todos los temas?","Se borrarán los "+state.topics.length+" temas. Las tarjetas quedarán sin tema.","Sí, borrar todos",()=>{
@@ -6872,7 +6905,7 @@ function fbSnapshot(){
   return {
     plan:state.plan, examDate:state.examDate, topics:state.topics, notes:state.notes,
     lawFavs:Array.from(state.lawFavs), newsTopics:Array.from(state.newsTopics),
-    quickTargets:state.quickTargets, tabletRight:state.tabletRight, mode:state.mode, pastel:state.pastel,
+    quickTargets:state.quickTargets, tabletRight:state.tabletRight, showHiddenTopics:state.showHiddenTopics, mode:state.mode, pastel:state.pastel,
     foxUnlocked:state.foxUnlocked, stats:state.stats,
     cards:fc.cards, baremo:{rows:baremo.rows, merits:baremo.merits},
     calcHist:calcHist, volume:player.volume
@@ -6889,6 +6922,7 @@ function fbApply(d){
     state.newsTopics=new Set(Array.isArray(d.newsTopics)&&d.newsTopics.length?d.newsTopics:["laboral"]);
     if(d.quickTargets)state.quickTargets=d.quickTargets;
     if(d.tabletRight==="temas"||d.tabletRight==="calendario")state.tabletRight=d.tabletRight;
+    if(typeof d.showHiddenTopics==="boolean")state.showHiddenTopics=d.showHiddenTopics;
     if(d.stats)state.stats=d.stats;
     state.foxUnlocked=!!d.foxUnlocked;
     document.getElementById("foxThemeSec").style.display=state.foxUnlocked?"block":"none";
