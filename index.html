@@ -93,16 +93,12 @@ h1,h2,h3{font-family:var(--font-display)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* ===== Estructura: móvil a pantalla completa; tablet (≥900px horizontal) en dos paneles ===== */
-/* Área segura superior: el contenido empieza debajo de la barra de estado
-   del móvil (en la app instalada la página va a pantalla completa y sin esto
-   la cabecera quedaba por debajo de la hora/batería). El fondo sigue
-   cubriendo toda la pantalla, solo baja el contenido */
-#appRoot{position:relative;height:100dvh;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);padding-top:env(safe-area-inset-top,0px)}
+#appRoot{position:relative;height:100dvh;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
 #screens{flex:1;min-height:0;display:flex;position:relative;z-index:1}
 .screen{display:none;flex-direction:column;flex:1;min-width:0;min-height:0;overflow:hidden;background:var(--bg);position:relative}
 .screen.visible{display:flex}
 .screen.morph-overlay{position:absolute;z-index:60;margin:0;flex:none;background:var(--bg)}
-.screen .scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:var(--bars-pad,132px)}
+.screen .scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:var(--bars-pad,120px)}
 .col{width:100%;max-width:512px;margin:0 auto;padding:0 16px}
 @media (min-width:900px) and (orientation:landscape){
   #screens{flex-direction:row}
@@ -141,10 +137,7 @@ h1,h2,h3{font-family:var(--font-display)}
 }
 
 /* ===== Barras flotantes ===== */
-/* Barra flotante un poco más alta que antes (como en la app): 14px del borde
-   inferior como mínimo, y si el móvil reserva área segura abajo (barra de
-   gestos), queda justo por encima de ella */
-#floatingBars{position:absolute;left:0;right:0;bottom:0;z-index:40;pointer-events:none;padding:0 16px max(14px,calc(env(safe-area-inset-bottom,0px) - 2px));display:flex;flex-direction:column;gap:8px;transition:transform .32s var(--ease-ios),opacity .25s ease,visibility 0s linear 0s}
+#floatingBars{position:absolute;left:0;right:0;bottom:0;z-index:40;pointer-events:none;padding:0 16px max(3px,calc(env(safe-area-inset-bottom) - 14px));display:flex;flex-direction:column;gap:8px;transition:transform .32s var(--ease-ios),opacity .25s ease,visibility 0s linear 0s}
 #floatingBars.kb-hidden{transform:translateY(calc(100% + 28px));opacity:0;visibility:hidden;pointer-events:none !important;transition:transform .28s var(--ease-ios),opacity .22s ease,visibility 0s linear .28s}
 #floatingBars.kb-hidden *{pointer-events:none !important}
 .bars-inner{width:100%;max-width:512px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
@@ -499,7 +492,7 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
 .search-col{flex:1;min-height:0;width:100%;max-width:512px;margin:0 auto;display:flex;flex-direction:column}
 @media (min-width:900px) and (orientation:landscape){ .search-col{max-width:720px} }
 .search-bar-wrap{order:1;flex-shrink:0;padding:0 16px;margin-top:12px;position:relative;z-index:10}
-.search-results{order:2;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:0 16px var(--bars-pad,132px)}
+.search-results{order:2;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:0 16px var(--bars-pad,120px)}
 #screen-busqueda.kb-open .search-bar-wrap{order:3;margin-top:-68px;padding-top:8px}
 #screen-busqueda.kb-open .search-results{padding-bottom:84px}
 #screen-busqueda .search-pill-bar{margin-top:0;will-change:transform}
@@ -867,7 +860,7 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
 @media (prefers-reduced-motion:reduce){ .oscuro-pro-wrap,.oscuro-pro-wrap.show,.mode-pro,.oscuro-pro-check{transition:none} }
 
 /* ===== Diálogos y avisos ===== */
-.overlay-bg{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px))}
+.overlay-bg{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:24px}
 .overlay-bg.open{display:flex}
 .overlay-bg .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);border-radius:0;width:100%;height:100%}
 .dialog{position:relative;width:100%;max-width:320px;background:var(--surface);border:1px solid var(--border);border-radius:38px;padding:24px;text-align:center;overflow:hidden}
@@ -875,7 +868,7 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
 .dialog p{font-size:14px;color:var(--dim);line-height:1.55;margin:8px 0 0}
 .dialog .fox{width:72px;height:72px;border-radius:50%;object-fit:cover;margin:0 auto;display:block}
 .btn-danger{width:100%;background:#DC2626;color:#fff;font-weight:700;padding:12px;border-radius:999px;margin-top:16px;min-height:48px;font-size:15px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:202px;z-index:95;background:#1A233A;color:#fff;font-size:14px;padding:10px 16px;border-radius:999px;max-width:90vw;text-align:center;display:none;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:190px;z-index:95;background:#1A233A;color:#fff;font-size:14px;padding:10px 16px;border-radius:999px;max-width:90vw;text-align:center;display:none;box-shadow:0 10px 24px rgba(0,0,0,.25)}
 #toast.show{display:block}
 .confetti-piece{position:absolute;top:0;pointer-events:none;border-radius:2px;animation-name:confetti-fall;animation-timing-function:linear;animation-fill-mode:both}
 
@@ -914,7 +907,7 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
 @keyframes confetti-fall{0%{transform:translate3d(0,-6vh,0) rotate(0deg);opacity:1}85%{opacity:1}100%{transform:translate3d(var(--drift,0px),105vh,0) rotate(var(--spin,540deg));opacity:0}}
 @keyframes ajustes-in{from{clip-path:circle(24px at var(--rx,92%) var(--ry,30px))}to{clip-path:circle(150vmax at var(--rx,92%) var(--ry,30px))}}
 .ajustes-reveal{animation:ajustes-in .58s var(--ease-ios) both}
-@property --bars-pad{syntax:"<length>";inherits:true;initial-value:132px}
+@property --bars-pad{syntax:"<length>";inherits:true;initial-value:120px}
 #appRoot{transition:--bars-pad .38s var(--ease-ios),background-color var(--theme-dur) var(--ease-ios)}
 @media (prefers-reduced-motion: reduce){
   :where(*,*::before,*::after){transition:none}
@@ -1816,7 +1809,7 @@ function paintBars(){
   $("timerBar").classList.toggle("show",tShow);
   $("soundBar").classList.toggle("show",sShow);
   $("miniRow").classList.toggle("show",tShow||sShow);
-  let pad=130; /* +12: la barra flotante va 12px más alta */
+  let pad=118;
   if(tShow||sShow)pad+=58;
   if(v==="sonidos")pad+=150;
   document.documentElement.style.setProperty("--bars-pad",pad+"px");
