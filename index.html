@@ -175,18 +175,34 @@ h1,h2,h3{font-family:var(--font-display)}
 #searchPillBtn{position:relative;z-index:1;width:100%;min-height:56px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:999px;font-size:11px;line-height:1;color:var(--dim);font-weight:500}
 #searchPillBtn.active{font-weight:700;color:var(--accent)}
 #searchPillBtn img{width:30px;height:30px;border-radius:50%;object-fit:cover;display:block}
-#playerBar{display:none;pointer-events:auto;width:100%;border-radius:38px;padding:10px 12px;user-select:none}
-#playerBar.show{display:block}
-#playerBar .pb-top{display:flex;align-items:flex-start;gap:8px}
-#playerBar .pb-id{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
-#playerBar .pb-ic{flex-shrink:0;width:36px;height:36px;border-radius:50%;background:#262B42;display:flex;align-items:center;justify-content:center;font-size:18px}
-#playerBar .pb-kick{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;line-height:1.2;min-height:11px;text-align:left}
-#playerBar .pb-name{font-family:var(--font-display);font-weight:700;font-size:14.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
-#playerBar .pb-rot{width:92px;flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.rot-chip{border-radius:999px;padding:5px 2px;font-size:11.5px;font-weight:700;border:1px solid var(--border);background:var(--surface2);color:var(--text);min-height:28px}
+/* Barra flotante de sonido, tal cual la de la app: tarjeta redondeada sobre la
+   barra de pestañas; a la izquierda el círculo oscuro con auriculares y el
+   nombre (un guion si no suena nada), en el centro anterior, play rosa grande
+   y siguiente, a la derecha las cuatro pastillas de rotación en dos filas
+   ocupando todo el alto, y debajo —solo bajo la parte izquierda— la línea
+   separadora con altavoz, slider de volumen rosa y el porcentaje */
+#playerBar{display:none;pointer-events:auto;width:100%;border-radius:44px;padding:14px;user-select:none;container-type:inline-size}
+#playerBar.show{display:flex;align-items:stretch;gap:10px}
+#playerBar .pb-main{flex:1;min-width:0;display:flex;flex-direction:column}
+#playerBar .pb-top{display:flex;align-items:center;gap:clamp(5px,2cqw,10px)}
+#playerBar .pb-id{display:flex;align-items:center;gap:clamp(5px,2.4cqw,12px);flex:1;min-width:0}
+#playerBar .pb-ic{flex-shrink:0;width:clamp(34px,11.5cqw,60px);height:clamp(34px,11.5cqw,60px);border-radius:50%;background:#23263B;display:flex;align-items:center;justify-content:center;font-size:clamp(19px,6cqw,29px)}
+#playerBar .pb-name{font-family:var(--font-display);font-weight:700;font-size:clamp(12.5px,3.9cqw,16px);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;margin:0}
+#playerBar .pb-ctl{display:flex;align-items:center;gap:clamp(5px,2cqw,10px);flex-shrink:0}
+#playerBar .pb-step{width:clamp(34px,11.5cqw,58px);height:clamp(34px,11.5cqw,58px);background:rgba(255,255,255,.55);border:1px solid rgba(26,35,58,.08);color:#8A93A6}
+#playerBar .pb-step svg{width:clamp(16px,5.4cqw,22px);height:clamp(16px,5.4cqw,22px)}
+#playerBar .pb-step:disabled{opacity:1}
+#playerBar .pb-play{width:clamp(38px,12.8cqw,66px);height:clamp(38px,12.8cqw,66px);background:#F49AC1;box-shadow:0 6px 16px rgba(219,39,119,.28)}
+#playerBar .pb-play svg{width:clamp(18px,6.4cqw,26px);height:clamp(18px,6.4cqw,26px)}
+#playerBar .pb-rot{flex:0 0 30%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px}
+.rot-chip{border-radius:999px;padding:6px 2px;font-size:clamp(12.5px,4.4cqw,17px);font-weight:700;border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 72%,transparent);color:var(--text);min-height:44px}
 .rot-chip.on{color:#fff;border-color:transparent}
-#playerBar .pb-vol{margin-top:6px;padding-top:6px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px}
-#playerBar .pb-status{font-size:11px;color:var(--dim);margin-top:4px;line-height:1.35;text-align:left}
+#playerBar .pb-vol{flex:1;margin-top:12px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--text) 12%,transparent);display:flex;align-items:center;gap:10px}
+#playerBar .pb-spk{font-size:20px;flex-shrink:0;line-height:1}
+#playerBar .pb-pct{font-size:clamp(14px,4.6cqw,18px);font-weight:800;min-width:50px;text-align:right;flex-shrink:0}
+/* Pista gruesa rosa y pastilla blanca ancha, como en la app (reserva sin WebGL2) */
+#playerBar .lgs-track{height:clamp(9px,3cqw,13px);background:color-mix(in srgb,var(--text) 14%,transparent)}
+#playerBar .lgs-thumb{width:clamp(38px,12cqw,50px);height:clamp(24px,7.5cqw,30px);background:#fff;border-color:rgba(26,35,58,.06);box-shadow:0 3px 10px rgba(26,35,58,.22)}
 input[type="range"]{background:none;background-color:transparent;box-shadow:none;border:none;min-height:0;height:24px;cursor:pointer;flex:1;min-width:0}
 
 /* ===== Slider Liquid Glass (RangeSlider del repositorio liquid glass): la pista y la lente se dibujan en un canvas WebGL2 con el shader exacto del repo —refracción, borde luminoso, reflejo superior, cáustica y sombra—; la píldora CSS queda solo como reserva sin WebGL2 ===== */
@@ -1458,27 +1474,25 @@ service cloud.firestore {
 
       <!-- Barra del reproductor de Sonidos (solo dentro de la pestaña Sonidos) -->
       <div id="playerBar" class="liquid-glass-nav" aria-label="Reproductor de sonidos">
-        <div class="pb-top">
-          <div class="pb-id">
-            <span class="pb-ic" aria-hidden="true"><span id="pbEmoji">🎧</span></span>
-            <div style="min-width:0;flex:1">
-              <p class="pb-kick" id="pbKick" style="color:#DB2777"></p>
-              <p class="pb-name" id="pbName">Nada sonando</p>
+        <div class="pb-main">
+          <div class="pb-top">
+            <div class="pb-id">
+              <span class="pb-ic" aria-hidden="true"><span id="pbEmoji">🎧</span></span>
+              <p class="pb-name" id="pbName">—</p>
             </div>
-            <span class="mb-ctl">
-              <button class="ctl-btn" id="pbPrev" aria-label="Sonido anterior"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" rx="1.3"/><path d="M19.6 5.9v12.2c0 .8-.9 1.3-1.6.9l-9.3-6a1.02 1.02 0 0 1 0-1.7l9.3-6.2c.7-.4 1.6.1 1.6.8Z"/></svg></button>
-              <button class="ctl-main" id="pbToggle" style="background:#DB2777" aria-label="Reproducir o pausar"></button>
-              <button class="ctl-btn" id="pbNext" aria-label="Sonido siguiente"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="16.4" y="5" width="2.6" height="14" rx="1.3"/><path d="M4.4 5.9v12.2c0 .8.9 1.3 1.6.9l9.3-6a1.02 1.02 0 0 0 0-1.7L6 5.1c-.7-.4-1.6.1-1.6.8Z"/></svg></button>
+            <span class="pb-ctl">
+              <button class="ctl-btn pb-step" id="pbPrev" aria-label="Sonido anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" rx="1.3"/><path d="M19.6 5.9v12.2c0 .8-.9 1.3-1.6.9l-9.3-6a1.02 1.02 0 0 1 0-1.7l9.3-6.2c.7-.4 1.6.1 1.6.8Z"/></svg></button>
+              <button class="ctl-main pb-play" id="pbToggle" aria-label="Reproducir o pausar"></button>
+              <button class="ctl-btn pb-step" id="pbNext" aria-label="Sonido siguiente"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="16.4" y="5" width="2.6" height="14" rx="1.3"/><path d="M4.4 5.9v12.2c0 .8.9 1.3 1.6.9l9.3-6a1.02 1.02 0 0 0 0-1.7L6 5.1c-.7-.4-1.6.1-1.6.8Z"/></svg></button>
             </span>
           </div>
-          <div class="pb-rot" role="group" aria-label="Rotación: cada cuánto tiempo rotan los sonidos" id="pbRot"></div>
+          <div class="pb-vol">
+            <span class="pb-spk" aria-hidden="true">🔊</span>
+            <span class="lgs" style="--lgs-color:#DB2777"><input type="range" id="pbVolume" min="0" max="100" step="1" value="80" aria-label="Volumen de los sonidos" style="accent-color:#DB2777"><canvas class="lgs-canvas" aria-hidden="true"></canvas><span class="lgs-track"><span class="lgs-fill"></span></span><span class="lgs-thumb" aria-hidden="true"></span><span class="lgs-focus" aria-hidden="true"></span></span>
+            <span class="tabular pb-pct" id="pbVolPct">80%</span>
+          </div>
         </div>
-        <div class="pb-vol">
-          <span aria-hidden="true" style="font-size:15px;flex-shrink:0">🔊</span>
-          <span class="lgs" style="--lgs-color:#DB2777"><input type="range" id="pbVolume" min="0" max="100" step="1" value="80" aria-label="Volumen de los sonidos" style="accent-color:#DB2777"><canvas class="lgs-canvas" aria-hidden="true"></canvas><span class="lgs-track"><span class="lgs-fill"></span></span><span class="lgs-thumb" aria-hidden="true"></span><span class="lgs-focus" aria-hidden="true"></span></span>
-          <span class="tabular" id="pbVolPct" style="font-size:11.5px;font-weight:700;width:36px;text-align:right;flex-shrink:0">80%</span>
-        </div>
-        <p class="pb-status" id="pbStatus" role="status" style="display:none"></p>
+        <div class="pb-rot" role="group" aria-label="Rotación: cada cuánto tiempo rotan los sonidos" id="pbRot"></div>
       </div>
 
       <!-- Barra de pestañas + Buscar -->
@@ -1811,7 +1825,7 @@ function paintBars(){
   $("miniRow").classList.toggle("show",tShow||sShow);
   let pad=118;
   if(tShow||sShow)pad+=58;
-  if(v==="sonidos")pad+=150;
+  if(v==="sonidos")pad+=170;
   document.documentElement.style.setProperty("--bars-pad",pad+"px");
   $("appRoot").style.setProperty("--bars-pad",pad+"px");
 }
@@ -4012,10 +4026,9 @@ function paintPlayer(){
   /* Barra del reproductor (pestaña Sonidos) */
   $("pbEmoji").textContent=s?s.emoji:"🎧";
   $("pbEmoji").parentElement.classList.toggle("anim-float",!!(s&&player.playing));
-  $("pbKick").textContent=s?(player.playing?"Sonando":"En pausa"):"";
-  $("pbKick").style.color=col;
-  $("pbName").textContent=s?s.name:"Nada sonando";
-  $("pbToggle").style.background=col;
+  $("pbName").textContent=s?s.name:"—";
+  /* Play rosa suave grande, como en la app (el color de la sección, aclarado) */
+  $("pbToggle").style.background="color-mix(in srgb,"+col+" 52%,#fff)";
   $("pbToggle").innerHTML=player.playing?pauseIconSVG():playIconSVG();
   $("pbToggle").disabled=!s; $("pbPrev").disabled=!s; $("pbNext").disabled=!s;
   $("pbVolume").style.accentColor=col;
@@ -4024,8 +4037,6 @@ function paintPlayer(){
     ch.classList.toggle("on",on);
     ch.style.background=on?col:"";
   });
-  $("pbStatus").textContent=player.rotation===0?"":"Rotación cada "+player.rotation+" s";
-  $("pbStatus").style.display=player.rotation===0?"none":"block";
   /* Tempo */
   $("tempoTitle").textContent=(s&&sec==="ritmicos")?"Tempo: "+Math.round(s.bpm*player.tempo)+" ppm":"Tempo";
   setRollingPct($("tempoPct"),Math.round(player.tempo*100));
