@@ -676,7 +676,24 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
    (grupo sweep-keep de la view transition, fuera de la captura que la
    onda tiñe), así que ni durante la animación se tiñe. El círculo del
    tinte sigue el frente de la onda del GlassActionButton (ver
-   startDominadoTint en el JS). */
+   startDominadoTint en el JS). Y la onda entera queda confinada a la
+   tarjeta del tema marcado (ver confineDominadoSweep): su lienzo, el del
+   gather y la captura antigua de la view transition se recortan al
+   rectángulo de esa tarjeta, así durante la animación no pinta ni tiñe
+   ninguna otra tarjeta de tema; fuera de ella se ve la página nueva, que
+   en las demás tarjetas es la misma. */
+html[data-dominado-sweep] [data-sweep-band],
+html[data-dominado-sweep]::view-transition-new(sweep-band){clip-path:inset(var(--dom-sweep-it,0px) var(--dom-sweep-ir,0px) var(--dom-sweep-ib,0px) var(--dom-sweep-il,0px) round 24px) !important}
+html[data-dominado-sweep]::view-transition-old(root){
+  -webkit-mask-image:linear-gradient(#000,#000);mask-image:linear-gradient(#000,#000);
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-size:var(--dom-sweep-w,0px) var(--dom-sweep-h,0px);mask-size:var(--dom-sweep-w,0px) var(--dom-sweep-h,0px);
+  -webkit-mask-position:var(--dom-sweep-x,0px) var(--dom-sweep-y,0px);mask-position:var(--dom-sweep-x,0px) var(--dom-sweep-y,0px)}
+html[data-dominado-sweep]::view-transition-new(sweep-lean){
+  -webkit-mask-image:linear-gradient(#000,#000);mask-image:linear-gradient(#000,#000);
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-size:var(--dom-sweep-w,0px) var(--dom-sweep-h,0px);mask-size:var(--dom-sweep-w,0px) var(--dom-sweep-h,0px);
+  -webkit-mask-position:var(--dom-lean-x,-9999px) var(--dom-lean-y,-9999px);mask-position:var(--dom-lean-x,-9999px) var(--dom-lean-y,-9999px)}
 .topic-card{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:10px 12px 12px;margin-top:8px;text-align:left;transition:border-color .5s ease}
 .topic-card.dominado{border-color:rgba(16,185,129,.4);transition-delay:.45s}
 .topic-card.hidden-topic{border-style:dashed;padding:8px 12px}
@@ -853,40 +870,29 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
 .mode-extra{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .mode-chip{background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:9px 18px;font-weight:700;font-size:13.5px;min-height:40px}
 .mode-chip.on{background:var(--text);color:var(--bg);border-color:transparent}
-/* Oscuro Pro (rediseño radical, igual que en la app): píldora de cristal
-   oscuro en la línea Liquid Glass del interruptor sol/luna —borde claro, luz
-   interior arriba, sombra profunda y los reflejos curvos de la burbuja—, con
-   un eclipse en miniatura (disco negro con corona, como el sol tapado en
-   totalidad) y la etiqueta debajo. Solo visible junto al interruptor con el
-   modo oscuro activado: entra y sale animando su ancho con la misma curva
-   que el posado de la burbuja, y el interruptor se estrecha acompañándolo;
-   en claro mide 0 y ni se ve ni se enfoca. Inactivo: cristal apagado, corona
-   tenue y texto atenuado. Activo, claramente distinto: cristal de negro puro
-   (el Oscuro Pro es negro puro), corona encendida con halo y rayos, borde más
-   luminoso, etiqueta blanca y distintivo ✓ en la esquina que entra con
-   muelle. */
+/* Oscuro Pro, como la imagen de Álvaro e igual que en la app: píldora
+   oscura redondeada, círculo blanco a la izquierda con la luna y dos
+   estrellitas en negro, y a la derecha «Oscuro / Pro» en blanco en dos
+   líneas. Solo visible junto al interruptor sol/luna con el modo oscuro
+   activado: entra y sale animando su ancho con la misma curva que el
+   posado de la burbuja, y el interruptor se estrecha acompañándolo; en
+   claro mide 0 y ni se ve ni se enfoca. Inactivo va atenuado (píldora
+   grisácea, círculo y texto apagados); activo se distingue claramente:
+   píldora de negro puro con anillo blanco y halo, círculo y texto blancos
+   del todo, luna negra y distintivo ✓ en la esquina. */
 .oscuro-pro-wrap{flex-shrink:0;overflow:hidden;border-radius:999px;width:0;margin-left:0;opacity:0;visibility:hidden;transition:width .6s cubic-bezier(.22,1,.36,1),margin-left .6s cubic-bezier(.22,1,.36,1),opacity .45s ease,visibility 0s linear .6s}
-.oscuro-pro-wrap.show{width:78px;margin-left:10px;opacity:1;visibility:visible;transition:width .6s cubic-bezier(.22,1,.36,1),margin-left .6s cubic-bezier(.22,1,.36,1),opacity .45s ease,visibility 0s}
-.mode-pro{position:relative;width:78px;height:72px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);background:linear-gradient(180deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.05) 46%,rgba(0,0,0,.30) 100%);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 2px rgba(0,0,0,.45),inset 0 10px 18px rgba(255,255,255,.04),0 12px 26px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.28);color:rgba(255,255,255,.58);transition:background .45s cubic-bezier(.22,1,.36,1),border-color .45s cubic-bezier(.22,1,.36,1),box-shadow .45s cubic-bezier(.22,1,.36,1),color .45s ease,transform .3s cubic-bezier(.34,1.45,.5,1)}
-.mode-pro:active{transform:scale(.94)}
+.oscuro-pro-wrap.show{width:146px;margin-left:10px;opacity:1;visibility:visible;transition:width .6s cubic-bezier(.22,1,.36,1),margin-left .6s cubic-bezier(.22,1,.36,1),opacity .45s ease,visibility 0s}
+.mode-pro{position:relative;width:146px;height:72px;border-radius:999px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;padding:5px 10px 5px 5px;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;background:linear-gradient(180deg,#2B2433 0%,#211B29 55%,#1B1622 100%);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 22px rgba(0,0,0,.34),0 2px 6px rgba(0,0,0,.26);color:rgba(255,255,255,.55);transition:background .45s cubic-bezier(.22,1,.36,1),border-color .45s cubic-bezier(.22,1,.36,1),box-shadow .45s cubic-bezier(.22,1,.36,1),color .45s ease,transform .3s cubic-bezier(.34,1.45,.5,1)}
+.mode-pro:active{transform:scale(.96)}
 .mode-pro:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.mode-pro::before{content:"";position:absolute;left:12%;right:12%;top:5px;height:42%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,0));pointer-events:none}
-.mode-pro::after{content:"";position:absolute;right:7%;bottom:4px;width:52%;height:34%;border-radius:999px;transform:rotate(-9deg);background:radial-gradient(ellipse at center,rgba(255,255,255,.30),rgba(255,255,255,0) 70%);pointer-events:none}
-.mode-pro.on{background:linear-gradient(180deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.05) 38%,rgba(0,0,0,.92) 100%);border-color:rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 2px rgba(0,0,0,.70),inset 0 10px 18px rgba(255,255,255,.07),inset 0 0 0 1px rgba(255,255,255,.10),0 12px 26px rgba(0,0,0,.50),0 2px 6px rgba(0,0,0,.34);color:#FFFFFF}
-.oscuro-pro-eclipse{position:relative;z-index:1;display:flex}
-.oscuro-pro-eclipse svg{overflow:visible}
-.oscuro-pro-disc{fill:#05070F;stroke:rgba(255,255,255,.28);stroke-width:.8;transition:stroke .45s ease}
-.oscuro-pro-corona{fill:none;stroke:#FFFFFF;stroke-width:1;opacity:.32;transition:opacity .45s ease}
-.oscuro-pro-halo{fill:none;stroke:#FFFFFF;stroke-width:2.4;opacity:.08;transition:opacity .45s ease}
-.oscuro-pro-rays{stroke:#FFFFFF;stroke-width:1.2;stroke-linecap:round;opacity:0;transition:opacity .45s ease}
-.oscuro-pro-stars{fill:#FFFFFF;opacity:.35;transition:opacity .45s ease}
-.mode-pro.on .oscuro-pro-disc{stroke:rgba(255,255,255,.75)}
-.mode-pro.on .oscuro-pro-corona{opacity:.95}
-.mode-pro.on .oscuro-pro-halo{opacity:.30}
-.mode-pro.on .oscuro-pro-rays{opacity:.55}
-.mode-pro.on .oscuro-pro-stars{opacity:.9}
-.oscuro-pro-label{position:relative;z-index:1;font-size:12px;font-weight:800;line-height:1.12;letter-spacing:.01em;text-align:center}
-.oscuro-pro-check{position:absolute;top:7px;right:9px;z-index:2;width:16px;height:16px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:var(--accent);color:#FFFFFF;font-size:10px;font-weight:900;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 2px 6px rgba(0,0,0,.35);transform:scale(0);opacity:0;transition:transform .35s cubic-bezier(.34,1.6,.5,1),opacity .25s ease}
+.mode-pro.on{background:linear-gradient(180deg,#17121F 0%,#0A0810 55%,#000000 100%);border-color:rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 0 0 2px rgba(255,255,255,.32),0 12px 26px rgba(0,0,0,.52),0 2px 8px rgba(0,0,0,.36);color:#FFFFFF}
+.oscuro-pro-circle{flex-shrink:0;width:62px;height:62px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 38% 32%,#FFFFFF 0%,#ECEAF0 72%,#DDD9E4 100%);box-shadow:inset 0 0 0 1px rgba(20,16,28,.16),inset 0 -6px 12px rgba(20,16,28,.10),3px 4px 10px rgba(0,0,0,.34);opacity:.82;transition:opacity .45s ease}
+.mode-pro.on .oscuro-pro-circle{background:radial-gradient(circle at 38% 32%,#FFFFFF 0%,#FFFFFF 72%,#F0EEF4 100%);opacity:1}
+.oscuro-pro-moon{fill:none;stroke:rgba(10,8,16,.58);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:stroke .45s ease}
+.oscuro-pro-sparkle{fill:none;stroke:rgba(10,8,16,.58);stroke-width:1.5;stroke-linejoin:round;transition:stroke .45s ease}
+.mode-pro.on .oscuro-pro-moon,.mode-pro.on .oscuro-pro-sparkle{stroke:#0A0810}
+.oscuro-pro-label{font-size:15px;font-weight:800;line-height:1.12;letter-spacing:.01em;text-align:left;white-space:nowrap}
+.oscuro-pro-check{position:absolute;top:6px;right:8px;z-index:2;width:15px;height:15px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:#FFFFFF;color:#0A0810;font-size:9.5px;font-weight:900;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.35);transform:scale(0);opacity:0;transition:transform .35s cubic-bezier(.34,1.6,.5,1),opacity .25s ease}
 .mode-pro.on .oscuro-pro-check{transform:scale(1);opacity:1}
 @media (prefers-reduced-motion:reduce){ .oscuro-pro-wrap,.oscuro-pro-wrap.show,.mode-pro,.oscuro-pro-check{transition:none} }
 
@@ -1454,13 +1460,11 @@ service cloud.firestore {
               <div class="oscuro-pro-wrap" id="modeProWrap" aria-hidden="true">
                 <button type="button" class="mode-pro" id="modeProBtn" data-mode="dark-pro" aria-pressed="false" aria-label="Oscuro Pro" tabindex="-1" disabled>
                   <span class="oscuro-pro-check" aria-hidden="true">✓</span>
-                  <span class="oscuro-pro-eclipse" aria-hidden="true">
-                    <svg width="26" height="26" viewBox="0 0 24 24" focusable="false">
-                      <g class="oscuro-pro-stars"><circle cx="3.4" cy="5" r=".8"/><circle cx="20.6" cy="4.2" r=".65"/><circle cx="21.4" cy="18.6" r=".8"/><circle cx="2.8" cy="19.4" r=".6"/></g>
-                      <g class="oscuro-pro-rays"><line x1="12" y1="1.6" x2="12" y2="3.6"/><line x1="12" y1="20.4" x2="12" y2="22.4"/><line x1="1.6" y1="12" x2="3.6" y2="12"/><line x1="20.4" y1="12" x2="22.4" y2="12"/><line x1="4.7" y1="4.7" x2="6.1" y2="6.1"/><line x1="17.9" y1="17.9" x2="19.3" y2="19.3"/><line x1="19.3" y1="4.7" x2="17.9" y2="6.1"/><line x1="6.1" y1="17.9" x2="4.7" y2="19.3"/></g>
-                      <circle class="oscuro-pro-halo" cx="12" cy="12" r="7.6"/>
-                      <circle class="oscuro-pro-corona" cx="12" cy="12" r="6.1"/>
-                      <circle class="oscuro-pro-disc" cx="12" cy="12" r="5.2"/>
+                  <span class="oscuro-pro-circle" aria-hidden="true">
+                    <svg width="42" height="42" viewBox="0 0 36 36" focusable="false">
+                      <g transform="translate(-2.5 4.5) scale(1.22)"><path class="oscuro-pro-moon" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></g>
+                      <path class="oscuro-pro-sparkle" d="M25.5 5.2 26.2 7.3 28.3 8 26.2 8.7 25.5 10.8 24.8 8.7 22.7 8 24.8 7.3Z"/>
+                      <path class="oscuro-pro-sparkle" d="M30.2 11.6 31.1 14.1 33.6 15 31.1 15.9 30.2 18.4 29.3 15.9 26.8 15 29.3 14.1Z"/>
                     </svg>
                   </span>
                   <span class="oscuro-pro-label">Oscuro<br>Pro</span>
@@ -5920,6 +5924,73 @@ function retractDominadoTint(card,btnEl){
   tintAnims.set(card,requestAnimationFrame(frame));
 }
 
+/* La onda del kit es de pantalla completa: su lienzo (data-sweep-band), el
+   del gather previo (data-glass-gather) y la captura antigua de la view
+   transition pintan todo lo que el frente cruza, también las demás
+   tarjetas de temas. Como en la app, solo debe pintar el tema marcado:
+   desde que se marca (onAction corre antes de que el kit cree sus
+   lienzos) se confina la animación al rectángulo de esa tarjeta. Las
+   variables CSS recortan el lienzo de la onda y enmascaran las capturas
+   (ver el CSS de Temas); los lienzos vivos se recortan además en sitio,
+   cada frame y en cuanto el kit los añade al body, para que ni el primer
+   frame pinte fuera ni un scroll a mitad de animación deje el recorte
+   sobre otra tarjeta. La bandeja sigue en su grupo sweep-keep, sobre la
+   onda y sin teñir. El confinamiento dura hasta que el lienzo de la onda
+   sale del DOM (la cola de la animación también queda dentro); si no hay
+   onda (sin WebGL2 o sin view transitions) se suelta solo. Si se marca
+   otro tema mientras una onda sigue viva, el kit no lanza una segunda:
+   el confinamiento se queda con la tarjeta de la onda en curso. */
+let dominadoSweepConfine=null;
+function confineDominadoSweep(card){
+  if(!card||dominadoSweepConfine)return;
+  const root=document.documentElement;
+  const state={raf:0,observer:null,seenBand:false,t0:performance.now()};
+  dominadoSweepConfine=state;
+  const update=()=>{
+    if(!card.isConnected)return;
+    const r=card.getBoundingClientRect(), s=root.style;
+    s.setProperty("--dom-sweep-x",r.left+"px");
+    s.setProperty("--dom-sweep-y",r.top+"px");
+    s.setProperty("--dom-sweep-w",r.width+"px");
+    s.setProperty("--dom-sweep-h",r.height+"px");
+    s.setProperty("--dom-sweep-it",Math.max(0,r.top)+"px");
+    s.setProperty("--dom-sweep-ir",Math.max(0,window.innerWidth-r.right)+"px");
+    s.setProperty("--dom-sweep-ib",Math.max(0,window.innerHeight-r.bottom)+"px");
+    s.setProperty("--dom-sweep-il",Math.max(0,r.left)+"px");
+    document.querySelectorAll("[data-sweep-band],[data-glass-gather]").forEach(cv=>{
+      const cr=cv.getBoundingClientRect();
+      cv.style.clipPath="inset("+Math.max(0,r.top-cr.top)+"px "+Math.max(0,cr.right-r.right)+"px "
+        +Math.max(0,cr.bottom-r.bottom)+"px "+Math.max(0,r.left-cr.left)+"px round 24px)";
+      if(cv.hasAttribute("data-glass-gather")){
+        s.setProperty("--dom-lean-x",(r.left-cr.left)+"px");
+        s.setProperty("--dom-lean-y",(r.top-cr.top)+"px");
+      }
+    });
+  };
+  const clear=()=>{
+    cancelAnimationFrame(state.raf);
+    if(state.observer)state.observer.disconnect();
+    root.removeAttribute("data-dominado-sweep");
+    ["--dom-sweep-x","--dom-sweep-y","--dom-sweep-w","--dom-sweep-h",
+     "--dom-sweep-it","--dom-sweep-ir","--dom-sweep-ib","--dom-sweep-il",
+     "--dom-lean-x","--dom-lean-y"].forEach(p=>root.style.removeProperty(p));
+    if(dominadoSweepConfine===state)dominadoSweepConfine=null;
+  };
+  update();
+  root.setAttribute("data-dominado-sweep","");
+  state.observer=new MutationObserver(update);
+  state.observer.observe(document.body,{childList:true});
+  const frame=()=>{
+    update();
+    const band=document.querySelector("[data-sweep-band]");
+    if(band)state.seenBand=true;
+    const elapsed=performance.now()-state.t0;
+    if((state.seenBand&&!band)||(!state.seenBand&&elapsed>2500)||elapsed>9000){clear();return}
+    state.raf=requestAnimationFrame(frame);
+  };
+  state.raf=requestAnimationFrame(frame);
+}
+
 let editingTopicId=null, topicEditError="";
 function topicCardHTML(t){
   if(t.hidden){
@@ -6083,6 +6154,8 @@ function markDominado(t,anchor){
   if(t.status==="dominado")return;
   t.status="dominado";
   const card=anchor?anchor.closest(".topic-card"):topicCardEl(t);
+  /* Antes de que el kit lance la onda: confinarla a esta tarjeta */
+  confineDominadoSweep(card);
   if(card&&!card.querySelector(".dominado-tint")){
     const layer=document.createElement("span");
     layer.className="dominado-tint";layer.setAttribute("aria-hidden","true");
