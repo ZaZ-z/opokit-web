@@ -5189,10 +5189,51 @@ $("noteSearch").addEventListener("input",renderNotes);
 
 /* ================= TEMAS Y ESTADÍSTICAS ================= */
 const TOPIC_STATUS=[{id:"pendiente",label:"⚪ Pendiente"},{id:"visto",label:"👀 Visto"},{id:"repasado",label:"🔁 Repasado"},{id:"dominado",label:"🏆 Dominado"}];
+/* Los temas guardados pueden venir de la app o de una versión anterior con el
+   estado con otro nombre o caja ("Dominado", "estudiado"…) o con el id como
+   texto: sin normalizarlos no contaban para el % dominado (se quedaba en 0%)
+   y el toque en su etiqueta no encontraba el tema. Se pasan a los ids que
+   usa la web y cada tema queda con un id único. */
+const TOPIC_STATUS_ALIAS={pendiente:"pendiente",pending:"pendiente",sinempezar:"pendiente",visto:"visto",vista:"visto",seen:"visto",repasado:"repasado",repasada:"repasado",estudiado:"repasado",estudiada:"repasado",studied:"repasado",dominado:"dominado",dominada:"dominado",mastered:"dominado"};
+function normalizeTopics(){
+  let changed=false;const seenIds=new Set();
+  state.topics.forEach(t=>{
+    if(!t||typeof t!=="object")return;
+    const raw=t.status!==undefined?t.status:(t.estado!==undefined?t.estado:t.state);
+    let st=typeof raw==="number"?((TOPIC_STATUS[raw]||{}).id):TOPIC_STATUS_ALIAS[norm(raw===undefined||raw===null?"":raw).replace(/[^a-z]/g,"")];
+    if(!st)st="pendiente";
+    if(t.status!==st){t.status=st;changed=true}
+    if(typeof t.title!=="string"){t.title=String(t.title||t.name||t.titulo||"Tema");changed=true}
+    const seenN=Number(t.seen!==undefined?t.seen:(t.seenCount!==undefined?t.seenCount:t.veces));
+    const seen=isFinite(seenN)&&seenN>0?Math.floor(seenN):0;
+    if(t.seen!==seen){t.seen=seen;changed=true}
+    if(t.id===undefined||t.id===null||t.id===""||seenIds.has(String(t.id))){
+      do{t.id=uid++}while(seenIds.has(String(t.id)));
+      changed=true;
+    }
+    seenIds.add(String(t.id));
+  });
+  if(changed)window.__topicsNormalized=true;
+  return changed;
+}
 function topicCounts(){
+  normalizeTopics();
   const c={pendiente:0,visto:0,repasado:0,dominado:0};
   state.topics.forEach(t=>c[t.status]++);
   return c;
+}
+/* % dominado: dominados sobre el total, como siempre; si hay dominados pero
+   el redondeo daría 0 (temario muy largo), se ve «<1» en vez de un 0% falso */
+function dominadoPct(c,total){
+  if(!total||!c.dominado)return "0";
+  const p=c.dominado/total*100;
+  return p<0.5?"<1":String(Math.round(p));
+}
+/* Al cambiar un tema se repinta al momento (resumen y tarjeta de Inicio) y se
+   guarda ya, sin esperar al guardado periódico, para que al reabrir coincida */
+function topicsChanged(){
+  renderTemas();
+  if(window.__fbSaveNow)window.__fbSaveNow();
 }
 function renderTemarioCard(){
   const total=state.topics.length;
@@ -5208,7 +5249,7 @@ function renderTemarioCard(){
     return;
   }
   const c=topicCounts();
-  const pct=Math.round(c.dominado/total*100);
+  const pct=dominadoPct(c,total);
   $("temarioTitle").textContent="📚 Tu temario · "+total+(total===1?" tema":" temas");
   $("temarioPct").textContent=pct+"% dominado";
   $("temarioBar").innerHTML=(c.dominado?'<span style="background:#10B981;width:'+(c.dominado/total*100)+'%"></span>':"")+(c.repasado?'<span style="background:#FBBF24;width:'+(c.repasado/total*100)+'%"></span>':"")+(c.visto?'<span style="background:#3B82F6;width:'+(c.visto/total*100)+'%"></span>':"");
@@ -5218,8 +5259,9 @@ function renderTemarioCard(){
 }
 $("temarioCard").addEventListener("click",()=>openTool("temas",$("temarioCard")));
 function renderTemas(){
+  const normalized=normalizeTopics();
   const total=state.topics.length, c=topicCounts();
-  const pct=total?Math.round(c.dominado/total*100):0;
+  const pct=dominadoPct(c,total);
   let examLine="";
   if(state.examDate){
     const dd=Math.round((keyToDate(state.examDate)-keyToDate(todayKey()))/86400000);
@@ -5232,8 +5274,8 @@ function renderTemas(){
       +'<p class="temario-counts">Hoy: '+state.stats.todayMin+" min enfocado/a · "+state.stats.pomos+" pomodoros</p>"+examLine
     : '<p style="font-weight:700;margin:0;text-align:left">Sin temas todavía</p><p class="temario-counts">Añade los tuyos abajo o desde un archivo.</p>'+examLine;
   $("topicsOut").innerHTML=state.topics.map(t=>{
-    const st=TOPIC_STATUS.find(s=>s.id===t.status);
-    return '<div class="topic-card" data-topic="'+t.id+'"><div class="row"><span class="tt">'+esc(t.title)+'</span>'
+    const st=TOPIC_STATUS.find(s=>s.id===t.status)||TOPIC_STATUS[0];
+    return '<div class="topic-card" data-topic="'+esc(t.id)+'"><div class="row"><span class="tt">'+esc(t.title)+'</span>'
      +'<button class="status-chip '+t.status+'" data-tact="status" aria-label="Estado de '+esc(t.title)+': '+st.label+'. Toca para cambiarlo">'+st.label+"</button>"
      +'<button class="mini-icon-btn" data-tact="edit" aria-label="Renombrar tema: '+esc(t.title)+'"><span aria-hidden="true">✎</span></button>'
      +'<button class="mini-icon-btn red" data-tact="del" aria-label="Borrar tema: '+esc(t.title)+'">'+TRASH_SVG+"</button></div>"
@@ -5241,6 +5283,7 @@ function renderTemas(){
   }).join("");
   $("topicsDeleteAll").style.display=total?"block":"none";
   renderTemarioCard();
+  if(normalized&&window.__fbSaveNow)window.__fbSaveNow();
 }
 function addTopics(titles){
   let added=0,dupe=0;
@@ -5248,13 +5291,14 @@ function addTopics(titles){
     const title=String(raw).trim();
     if(!title)return;
     if(state.topics.some(t=>norm(t.title)===norm(title))){dupe++;return}
-    state.topics.push({id:uid++,title:title,status:"pendiente",seen:0});added++;
+    let id;do{id=uid++}while(state.topics.some(t=>String(t.id)===String(id)));
+    state.topics.push({id:id,title:title,status:"pendiente",seen:0});added++;
   });
   return{added:added,dupe:dupe};
 }
 $("topicAdd").addEventListener("click",()=>{
   const v=$("topicIn").value.trim();if(!v)return;
-  const r=addTopics([v]);$("topicIn").value="";renderTemas();
+  const r=addTopics([v]);$("topicIn").value="";topicsChanged();
   toast(r.added?"Tema añadido":"Ya estaba en tu lista");
 });
 $("topicIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("topicAdd").click()});
@@ -5270,33 +5314,33 @@ $("topicFile").addEventListener("change",e=>{
     const numbered=lines.filter(s=>/^(\d+[\.\)\-:]|tema\s+\d+)/i.test(s));
     const use=numbered.length>=2?numbered:lines;
     const r=addTopics(use);
-    renderTemas();
+    topicsChanged();
     toast("✨ "+r.added+" temas añadidos"+(r.dupe?" · "+r.dupe+" ya estaban":""));
   };
   rd.readAsText(f);
 });
 $("topicsOut").addEventListener("click",e=>{
   const btn=e.target.closest("[data-tact]");if(!btn)return;
-  const card=btn.closest("[data-topic]");const t=state.topics.find(x=>x.id===Number(card.dataset.topic));if(!t)return;
+  const card=btn.closest("[data-topic]");const t=state.topics.find(x=>String(x.id)===card.dataset.topic);if(!t)return;
   const act=btn.dataset.tact;
-  if(act==="status"){const i=TOPIC_STATUS.findIndex(s=>s.id===t.status);t.status=TOPIC_STATUS[(i+1)%TOPIC_STATUS.length].id;renderTemas()}
-  else if(act==="seen+"){t.seen++;renderTemas()}
-  else if(act==="seen-"){t.seen=Math.max(0,t.seen-1);renderTemas()}
-  else if(act==="del"){askConfirm("¿Borrar este tema?","«"+t.title+"» se borrará.","Sí, borrar",()=>{state.topics=state.topics.filter(x=>x.id!==t.id);renderTemas();toast("Tema borrado")})}
+  if(act==="status"){const i=TOPIC_STATUS.findIndex(s=>s.id===t.status);t.status=TOPIC_STATUS[(i+1)%TOPIC_STATUS.length].id;topicsChanged()}
+  else if(act==="seen+"){t.seen++;topicsChanged()}
+  else if(act==="seen-"){t.seen=Math.max(0,t.seen-1);topicsChanged()}
+  else if(act==="del"){askConfirm("¿Borrar este tema?","«"+t.title+"» se borrará.","Sí, borrar",()=>{state.topics=state.topics.filter(x=>x.id!==t.id);topicsChanged();toast("Tema borrado")})}
   else if(act==="edit"){
     const row=card.querySelector(".row");
     if(card.querySelector(".rename-in"))return;
     const inp=document.createElement("input");
     inp.className="field rename-in";inp.style.marginTop="8px";inp.value=t.title;inp.setAttribute("aria-label","Nuevo nombre del tema");
     card.appendChild(inp);inp.focus();inp.select();
-    const commit=()=>{const v=inp.value.trim();if(v)t.title=v;renderTemas()};
+    const commit=()=>{const v=inp.value.trim();if(v)t.title=v;topicsChanged()};
     inp.addEventListener("keydown",ev=>{if(ev.key==="Enter")commit();if(ev.key==="Escape")renderTemas()});
     inp.addEventListener("blur",commit);
   }
 });
 $("topicsDeleteAll").addEventListener("click",()=>{
   askConfirm("¿Borrar todos los temas?","Se borrarán los "+state.topics.length+" temas. Las tarjetas quedarán sin tema.","Sí, borrar todos",()=>{
-    state.topics=[];renderTemas();toast("Todos los temas borrados");
+    state.topics=[];topicsChanged();toast("Todos los temas borrados");
   });
 });
 
@@ -6015,7 +6059,10 @@ function fbApply(d){
     renderTemas(); renderTemarioCard(); renderTests(); renderBaremo();
     renderQuickSettings(); paintStats(); renderCalcHist();
   }catch(e){}
-  fbLastJson=JSON.stringify(fbSnapshot());
+  /* Si al cargar se normalizaron temas (estado/id con otro formato), se
+     fuerza el guardado para que lo guardado coincida con lo que se ve */
+  fbLastJson=window.__topicsNormalized?"":JSON.stringify(fbSnapshot());
+  window.__topicsNormalized=false;
   fbApplying=false;
 }
 function fbSave(){
@@ -6037,6 +6084,12 @@ function fbScheduleSave(){
   clearTimeout(fbSaveTimer);
   fbSaveTimer=setTimeout(fbSave,900);
 }
+/* Guardado inmediato al cambiar un tema: sin esperar al intervalo de 2 s
+   ni al debounce, para que el % dominado guardado coincida al reabrir */
+window.__fbSaveNow=function(){
+  clearTimeout(fbSaveTimer);
+  fbSave();
+};
 setInterval(()=>{
   if(window.fbUser&&fbReady&&!fbApplying&&JSON.stringify(fbSnapshot())!==fbLastJson)fbScheduleSave();
 },2000);
@@ -6102,6 +6155,7 @@ window.fbSignOut=function(){
           if(data){
             fbApply(data);
             fbReady=true;
+            if(!fbLastJson)fbSave();
             fbSetStatus("Datos cargados ✓");
           }else{
             fbReady=true;
