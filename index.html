@@ -836,78 +836,39 @@ html[data-dominado-sweep]::view-transition-new(sweep-lean){
 .pastel-card .pn b{display:block;font-size:15px;text-align:left}
 .swatches{display:flex;gap:6px;flex-shrink:0}
 .swatches i{width:24px;height:24px;border-radius:50%;border:1px solid rgba(0,0,0,.1);display:block}
-/* Interruptor claro/oscuro de cristal (como en la app): píldora ovalada con
-   el sol a la izquierda y la luna a la derecha y una burbuja de cristal sobre
-   el icono elegido. Cristal LIMPIO Y NEUTRO —blancos y grises, sin el tono
-   amarillento de antes y sin saturar el fondo— en claro y en oscuro. La
-   burbuja y el eclipse comparten el mismo progreso t, pintado a mano en JS
-   (solo transform/opacity): aquí no hay transiciones de movimiento que
-   puedan desincronizarse ni trabar el arrastre. */
-.mode-switch-wrap{text-align:center;padding:8px 0 2px}
-.mode-switch-row{display:flex;align-items:center;justify-content:center}
-.mode-switch-cell{flex:1;min-width:0;max-width:264px}
-/* El fondo base es siempre el claro y las capas oscuras entran por opacidad
-   con el mismo progreso t que mueve la burbuja: el cristal oscurece y aclara
-   en todo el recorrido ida y vuelta, sin cortes ni cambio de color de golpe
-   al soltar. Las clases --light/--dark solo llevan la sombra, que se funde. */
-.theme-switch{position:relative;width:100%;max-width:264px;margin-inline:auto;height:72px;border-radius:999px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);background:linear-gradient(180deg,rgba(255,255,255,.88) 0%,rgba(248,248,250,.72) 46%,rgba(233,233,237,.66) 100%);border:1px solid rgba(60,60,67,.14);transition:box-shadow .6s cubic-bezier(.22,1,.36,1)}
-.theme-switch-darklayer{position:absolute;inset:0;border-radius:999px;background:linear-gradient(180deg,rgba(58,58,64,.92) 0%,rgba(38,38,44,.94) 46%,rgba(10,10,14,.96) 100%);opacity:0;pointer-events:none;will-change:opacity}
-.theme-switch-bubble-darklayer{position:absolute;inset:0;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.26) 0%,rgba(255,255,255,.09) 48%,rgba(0,0,0,.22) 100%);opacity:0;pointer-events:none;will-change:opacity}
+/* Apariencia: dos píldoras gemelas, mismo diseño exacto que en la app.
+   Slider claro/oscuro y botón Oscuro Pro comparten geometría y estilo:
+   ancho completo, 56px de alto, radio 999px, fondo var(--surface2),
+   borde 1px var(--border), texto 15px/700. Sin cristal, sin eclipse,
+   sin degradados ni adornos: solo la pastilla que se desliza en el
+   slider y el estado encendido/apagado del botón. */
+.mode-switch-wrap{padding:2px 0}
+.theme-switch{position:relative;width:100%;height:56px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
 .theme-switch:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.theme-switch--light{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 2px rgba(60,60,67,.12),inset 0 10px 18px rgba(255,255,255,.35),0 10px 24px rgba(0,0,0,.10),0 2px 6px rgba(0,0,0,.06)}
-.theme-switch--dark{box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 2px rgba(0,0,0,.45),inset 0 10px 18px rgba(255,255,255,.05),0 12px 26px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.28)}
-.theme-switch-bubble{position:absolute;top:4px;left:4px;width:47%;height:calc(100% - 8px);border-radius:999px;z-index:1;pointer-events:none;overflow:hidden;will-change:transform;background:linear-gradient(180deg,rgba(255,255,255,.72) 0%,rgba(250,250,252,.50) 48%,rgba(228,228,233,.46) 100%);border:1px solid rgba(255,255,255,.85);transition:box-shadow .6s cubic-bezier(.22,1,.36,1),scale .3s cubic-bezier(.34,1.45,.5,1)}
-.theme-switch--light .theme-switch-bubble{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -8px 14px rgba(60,60,67,.14),inset 0 8px 14px rgba(255,255,255,.45),0 4px 12px rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.10)}
-.theme-switch--dark .theme-switch-bubble{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -8px 14px rgba(0,0,0,.34),inset 0 8px 14px rgba(255,255,255,.10),0 5px 14px rgba(0,0,0,.42),0 1px 3px rgba(0,0,0,.30)}
-.theme-switch-bubble::before{content:"";position:absolute;left:12%;right:12%;top:5px;height:42%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.44),rgba(255,255,255,0));pointer-events:none;z-index:1}
-.theme-switch-bubble::after{content:"";position:absolute;right:7%;bottom:4px;width:52%;height:34%;border-radius:999px;transform:rotate(-9deg);background:radial-gradient(ellipse at center,rgba(255,255,255,.42),rgba(255,255,255,0) 70%);pointer-events:none;z-index:1}
-.theme-switch-icon{position:absolute;top:50%;transform:translate(-50%,-50%);z-index:2;display:flex;pointer-events:none}
-.theme-switch svg,.theme-switch svg *{transition:none}
-.theme-switch-halo{position:absolute;left:50%;top:50%;width:58px;height:58px;transform:translate(-50%,-50%);border-radius:999px;opacity:0;pointer-events:none;will-change:opacity}
-.theme-switch-halo--sun{background:radial-gradient(circle,rgba(255,176,64,.50) 0%,rgba(255,176,64,.18) 45%,rgba(255,176,64,0) 70%)}
-.theme-switch-halo--moon{background:radial-gradient(circle,rgba(255,255,255,.48) 0%,rgba(255,255,255,.16) 45%,rgba(255,255,255,0) 70%)}
-@media (prefers-reduced-motion:reduce){ .theme-switch{transition:none} .theme-switch-bubble{transition:none !important} .oscuro-pro-wrap{transition:none !important} }
+.theme-switch-thumb{position:absolute;top:4px;left:4px;width:calc(50% - 4px);height:calc(100% - 8px);border-radius:999px;background:#FFFFFF;box-shadow:0 1px 4px rgba(0,0,0,.16),inset 0 0 0 1px rgba(0,0,0,.05);pointer-events:none;will-change:transform;transition:scale .25s cubic-bezier(.34,1.45,.5,1)}
+.theme-switch-label{position:absolute;top:0;height:100%;width:50%;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;font-weight:700;pointer-events:none}
+.theme-switch-label--light{left:0}
+.theme-switch-label--dark{right:0}
 .mode-extra{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .mode-chip{background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:9px 18px;font-weight:700;font-size:13.5px;min-height:40px}
 .mode-chip.on{background:var(--text);color:var(--bg);border-color:transparent}
-/* Oscuro Pro, como la imagen de Álvaro e igual que en la app, y como
-   interruptor deslizante: píldora oscura redondeada con el círculo blanco
-   de la luna y las dos estrellitas que se desliza de un lado a otro al
-   arrastrarlo o al tocar la píldora. Apagado el círculo va a la izquierda
-   y «Oscuro / Pro» a la derecha, atenuado; encendido el círculo viaja a
-   la derecha, el texto pasa a la izquierda en blanco entero, la píldora
-   se vuelve de negro puro con anillo blanco y halo y entra el distintivo
-   ✓ sobre el círculo. Todo lo conduce el mismo progreso t pintado a mano
-   en JS (proPaint), sin transiciones CSS de color o posición que se
-   desincronicen del arrastre. Solo visible dentro de Ajustes, junto al
-   interruptor sol/luna y con el modo oscuro activado: entra y sale
-   animando su ancho con la misma curva que el posado de la burbuja, y el
-   interruptor se estrecha acompañándolo; en claro mide 0 y ni se ve ni
-   se enfoca, y fuera de Ajustes desaparece por completo aunque el modo
-   Oscuro Pro siga aplicado. */
-.oscuro-pro-wrap{flex-shrink:0;overflow:hidden;border-radius:999px;width:0;margin-left:0;opacity:0;visibility:hidden;transition:width .6s cubic-bezier(.22,1,.36,1),margin-left .6s cubic-bezier(.22,1,.36,1),opacity .45s ease,visibility 0s linear .6s}
-.oscuro-pro-wrap.show{width:146px;margin-left:10px;opacity:1;visibility:visible;transition:width .6s cubic-bezier(.22,1,.36,1),margin-left .6s cubic-bezier(.22,1,.36,1),opacity .45s ease,visibility 0s}
-/* Nunca anclado fuera de Ajustes: si la pantalla de Ajustes no está
-   visible, el slider no se pinta ni recibe toques, esté el modo como esté */
+/* Oscuro Pro: botón pulsable (no slider), gemelo del slider de arriba.
+   Solo aparece con el modo oscuro activado, desplegándose debajo con la
+   misma curva; en claro mide 0 y ni se ve ni se enfoca, y fuera de
+   Ajustes desaparece por completo aunque el modo siga aplicado.
+   Apagado: fondo var(--surface2) y texto atenuado con el círculo vacío.
+   Encendido: negro puro, texto blanco y círculo blanco con ✓. */
+.oscuro-pro-wrap{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .45s cubic-bezier(.22,1,.36,1),opacity .35s ease,visibility 0s linear .45s}
+.oscuro-pro-wrap.show{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .45s cubic-bezier(.22,1,.36,1),opacity .35s ease,visibility 0s}
+.oscuro-pro-inner{overflow:hidden;min-height:0}
 #screen-ajustes:not(.visible) .oscuro-pro-wrap{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-.mode-pro{position:relative;width:146px;height:72px;border-radius:999px;padding:0;overflow:hidden;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;background:linear-gradient(180deg,#2B2433 0%,#211B29 55%,#1B1622 100%);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 22px rgba(0,0,0,.34),0 2px 6px rgba(0,0,0,.26);color:rgba(255,255,255,.55);transition:none}
-.mode-pro:active{scale:1}
+.mode-pro{display:flex;align-items:center;gap:8px;width:100%;height:56px;margin-top:10px;padding:0 14px 0 20px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);color:var(--dim);font-size:15px;font-weight:700;-webkit-tap-highlight-color:transparent;transition:background-color .3s ease,color .3s ease,border-color .3s ease,scale .3s var(--ease-spring)}
+.mode-pro .pro-name{flex:1;text-align:left}
 .mode-pro:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.mode-pro.on{background:linear-gradient(180deg,#17121F 0%,#0A0810 55%,#000000 100%);border-color:rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 0 0 2px rgba(255,255,255,.32),0 12px 26px rgba(0,0,0,.52),0 2px 8px rgba(0,0,0,.36);color:#FFFFFF}
-.oscuro-pro-circle{position:absolute;left:5px;top:5px;z-index:2;width:62px;height:62px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 38% 32%,#FFFFFF 0%,#ECEAF0 72%,#DDD9E4 100%);box-shadow:inset 0 0 0 1px rgba(20,16,28,.16),inset 0 -6px 12px rgba(20,16,28,.10),3px 4px 10px rgba(0,0,0,.34);opacity:.82;will-change:transform;transition:scale .3s cubic-bezier(.34,1.45,.5,1)}
-.mode-pro.on .oscuro-pro-circle{background:radial-gradient(circle at 38% 32%,#FFFFFF 0%,#FFFFFF 72%,#F0EEF4 100%);opacity:1}
-.mode-pro svg,.mode-pro svg *{transition:none}
-.oscuro-pro-moon{fill:none;stroke:rgba(10,8,16,.58);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.oscuro-pro-sparkle{fill:none;stroke:rgba(10,8,16,.58);stroke-width:1.5;stroke-linejoin:round}
-.mode-pro.on .oscuro-pro-moon,.mode-pro.on .oscuro-pro-sparkle{stroke:#0A0810}
-.oscuro-pro-label{position:absolute;top:50%;z-index:1;font-size:15px;font-weight:800;line-height:1.12;letter-spacing:.01em;text-align:left;white-space:nowrap;pointer-events:none;will-change:transform,opacity;transform:translate(0,-50%)}
-.oscuro-pro-label--right{right:12px}
-.oscuro-pro-label--left{left:14px;opacity:0}
-.mode-pro.on .oscuro-pro-label--right{opacity:0}
-.mode-pro.on .oscuro-pro-label--left{opacity:1}
-.oscuro-pro-check{position:absolute;top:1px;right:1px;z-index:3;width:18px;height:18px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:#0A0810;color:#FFFFFF;font-size:10px;font-weight:900;line-height:1;border:2px solid #FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,.35);transform:scale(0);opacity:0;pointer-events:none}
-.mode-pro.on .oscuro-pro-check{transform:scale(1);opacity:1}
-@media (prefers-reduced-motion:reduce){ .oscuro-pro-wrap,.oscuro-pro-wrap.show,.mode-pro,.oscuro-pro-circle{transition:none} }
+.mode-pro.on{background:#000000;border-color:rgba(255,255,255,.4);color:#FFFFFF}
+.oscuro-pro-check{flex-shrink:0;width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;border:1.5px solid currentColor;color:transparent;font-size:14px;font-weight:900;line-height:1;transition:background-color .3s ease,color .3s ease,border-color .3s ease}
+.mode-pro.on .oscuro-pro-check{background:#FFFFFF;border-color:#FFFFFF;color:#000000}
+@media (prefers-reduced-motion:reduce){ .oscuro-pro-wrap,.oscuro-pro-wrap.show,.mode-pro,.oscuro-pro-check{transition:none} }
 
 /* ===== Diálogos y avisos ===== */
 .overlay-bg{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:24px}
@@ -1436,52 +1397,17 @@ service cloud.firestore {
         <h2 class="aj-sec">Apariencia</h2>
         <section class="card anim-rise" style="--d:100ms" aria-label="Modo claro y oscuro">
           <div class="mode-switch-wrap">
-            <div class="mode-switch-row">
-              <div class="mode-switch-cell">
-                <div class="theme-switch theme-switch--light" id="modeSwitch" role="switch" aria-checked="false" aria-label="Interruptor de modo claro y oscuro" tabindex="0">
-                  <span aria-hidden="true" class="theme-switch-darklayer" id="msTrackDark"></span>
-                  <span aria-hidden="true" class="theme-switch-bubble" id="msBubble"><span aria-hidden="true" class="theme-switch-bubble-darklayer" id="msBubbleDark"></span></span>
-                  <span aria-hidden="true" class="theme-switch-icon" style="left:25%">
-                    <span class="theme-switch-halo theme-switch-halo--sun" id="msSunHalo"></span>
-                    <svg width="30" height="30" viewBox="0 0 24 24" focusable="false" style="overflow:visible;position:relative">
-                      <defs>
-                        <clipPath id="opokit-eclipse-clip"><circle cx="12" cy="12" r="4.25"/></clipPath>
-                        <radialGradient id="opokit-eclipse-disc" cx="38%" cy="35%" r="82%">
-                          <stop offset="0%" stop-color="#2A3350"/><stop offset="55%" stop-color="#11182B"/><stop offset="100%" stop-color="#05070F"/>
-                        </radialGradient>
-                      </defs>
-                      <g id="msSunRays" stroke-width="1.9" stroke-linecap="round" style="transform-origin:12px 12px"></g>
-                      <g id="msCoronaRays" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" style="opacity:0;transform-origin:12px 12px"></g>
-                      <circle id="msSunDisc" cx="12" cy="12" r="4.1"/>
-                      <g clip-path="url(#opokit-eclipse-clip)"><g id="msShadowDisc">
-                        <circle cx="12" cy="12" r="4.55" fill="url(#opokit-eclipse-disc)"/>
-                        <circle id="msShadowRim" cx="12" cy="12" r="4.55" fill="none" stroke-width="0.7"/>
-                      </g></g>
-                      <circle id="msCoronaHalo" cx="12" cy="12" r="5.5" fill="none" stroke-width="2.2"/>
-                      <circle id="msCoronaRing" cx="12" cy="12" r="4.45" fill="none" stroke-width="1"/>
-                    </svg>
-                  </span>
-                  <span aria-hidden="true" class="theme-switch-icon" style="left:75%">
-                    <span class="theme-switch-halo theme-switch-halo--moon" id="msMoonHalo"></span>
-                    <svg id="msMoonSvg" width="30" height="30" viewBox="0 0 24 24" focusable="false" style="overflow:visible;position:relative;transform-origin:50% 50%">
-                      <path id="msMoonFill" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" fill="#FFFFFF" style="opacity:0"/>
-                      <path id="msMoonStroke" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" fill="none" stroke-width="1.7" stroke-linejoin="round"/>
-                    </svg>
-                  </span>
-                </div>
-              </div>
-              <div class="oscuro-pro-wrap" id="modeProWrap" aria-hidden="true">
-                <button type="button" class="mode-pro" id="modeProBtn" data-mode="dark-pro" role="switch" aria-checked="false" aria-label="Oscuro Pro" tabindex="-1" disabled>
-                  <span class="oscuro-pro-label oscuro-pro-label--left" id="proLabelLeft" aria-hidden="true">Oscuro<br>Pro</span>
-                  <span class="oscuro-pro-label oscuro-pro-label--right" id="proLabelRight" aria-hidden="true">Oscuro<br>Pro</span>
-                  <span class="oscuro-pro-circle" id="proCircle" aria-hidden="true">
-                    <svg width="42" height="42" viewBox="0 0 36 36" focusable="false">
-                      <g transform="translate(-2.5 4.5) scale(1.22)"><path class="oscuro-pro-moon" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></g>
-                      <path class="oscuro-pro-sparkle" d="M25.5 5.2 26.2 7.3 28.3 8 26.2 8.7 25.5 10.8 24.8 8.7 22.7 8 24.8 7.3Z"/>
-                      <path class="oscuro-pro-sparkle" d="M30.2 11.6 31.1 14.1 33.6 15 31.1 15.9 30.2 18.4 29.3 15.9 26.8 15 29.3 14.1Z"/>
-                    </svg>
-                    <span class="oscuro-pro-check" id="proCheck" aria-hidden="true">✓</span>
-                  </span>
+            <div class="theme-switch mode-switch" id="modeSwitch" role="switch" aria-checked="false" aria-label="Interruptor de modo claro y oscuro" tabindex="0">
+              <span aria-hidden="true" class="theme-switch-thumb" id="msThumb"></span>
+              <span aria-hidden="true" class="theme-switch-label theme-switch-label--light" id="msLabelLight"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/></svg>Claro</span>
+              <span aria-hidden="true" class="theme-switch-label theme-switch-label--dark" id="msLabelDark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>Oscuro</span>
+            </div>
+            <div class="oscuro-pro-wrap" id="modeProWrap" aria-hidden="true">
+              <div class="oscuro-pro-inner">
+                <button type="button" class="mode-pro" id="modeProBtn" data-mode="dark-pro" aria-pressed="false" tabindex="-1" disabled>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+                  <span class="pro-name">Oscuro Pro</span>
+                  <span class="oscuro-pro-check" aria-hidden="true">✓</span>
                 </button>
               </div>
             </div>
@@ -6459,110 +6385,48 @@ function setMode(m){
   if(m==="sistema")r.removeAttribute("data-theme");else r.setAttribute("data-theme",m);
   syncModeSwitch();
 }
-/* Interruptor claro/oscuro de cristal, igual que en la app: píldora ovalada
-   con el sol a la izquierda y la luna a la derecha y una burbuja de cristal
-   sobre el icono elegido. Todo lo conduce el mismo progreso t (0 sol, 1 luna)
-   pintado DIRECTO EN EL DOM —solo transform, opacidad y colores de trazo—,
-   sin renders ni transiciones CSS que se desincronicen: la burbuja, el
-   eclipse (disco oscuro sobre el sol, rayos que giran 18° y se apagan, ámbar,
-   corona, luna que se rellena, halos) y el cristal (las capas oscuras entran
-   por opacidad con t y los bordes se interpolan) viajan juntos en todo el
-   recorrido ida y vuelta, sin cortes ni saltos de color a mitad. El tema NO
-   cambia a mitad de arrastre: solo al soltar, cuando ya se sabe el lado, y
-   entonces lo único que se funde es la interfaz. Arrastrar sigue al dedo 1:1
-   desde el primer píxel (sin zona muerta; el umbral de 5 px solo distingue
-   toque de arrastre), con goma en los extremos, escuchas de ventana durante
-   el gesto y un solo pintado por frame con el último valor: nunca se traba ni
-   se queda a mitad. Al soltar manda la posición proyectada con el impulso y
-   el muelle (omega 12, zeta 0.78) se posa desde esa misma posición y
-   velocidad. «Sistema» queda como botón pequeño debajo y «Oscuro Pro» como
-   interruptor deslizante junto a este, solo visible con el modo oscuro
-   activado (también si viene de «Sistema»): soltar la burbuja en el lado en
-   el que ya estaba no toca el modo, así ni el sistema ni el Oscuro Pro se
-   pierden al arrastrarla y volver. Cristal limpio y neutro, sin tono
-   amarillento. */
+/* Slider claro/oscuro y botón Oscuro Pro, mismo diseño exacto que en la
+   app: dos píldoras gemelas de 56px. El slider es segmentado —«Claro» a
+   la izquierda y «Oscuro» a la derecha— con una pastilla que se desliza
+   bajo la opción elegida; todo lo conduce el mismo progreso t (0 claro,
+   1 oscuro) pintado directo en el DOM: la pastilla viaja y su color y el
+   de las etiquetas se interpolan con t, sin transiciones CSS que se
+   desincronicen ni cortes. El tema NO cambia a mitad de arrastre: solo
+   al soltar, cuando ya se sabe el lado. Arrastrar sigue al dedo 1:1
+   desde el primer píxel (el umbral de 5 px solo distingue toque de
+   arrastre), con goma en los extremos y un solo pintado por frame; al
+   soltar manda la posición proyectada con el impulso y el muelle se posa
+   desde esa misma posición y velocidad. Soltar en el lado en el que ya
+   estaba no toca el modo, así ni «Sistema» ni Oscuro Pro se pierden al
+   arrastrar y volver. «Oscuro Pro» es un botón pulsable debajo del
+   slider, solo visible con el modo oscuro activado (también si viene de
+   «Sistema»): un toque lo enciende o lo apaga. */
 const modeSwitchEl=$("modeSwitch");
 const modeProBtn=$("modeProBtn");
 const modeProWrap=$("modeProWrap");
-/* Estado del slider Oscuro Pro: mismo modelo que el interruptor sol/luna,
-   un progreso t (0 apagado, círculo a la izquierda; 1 encendido, círculo
-   a la derecha) pintado directo en el DOM */
-const proState={
-  t:state.mode==="dark-pro"?1:0, vel:0, target:state.mode==="dark-pro"?1:0, travel:72,
-  raf:null, dragRaf:null, lastPainted:null, gesture:null, detach:null, suppressClick:false
-};
-const proEls={
-  circle:$("proCircle"), check:$("proCheck"),
-  labelLeft:$("proLabelLeft"), labelRight:$("proLabelRight"),
-  strokes:modeProBtn.querySelectorAll(".oscuro-pro-moon,.oscuro-pro-sparkle")
-};
-function eclipseClamp01(v){return Math.min(1,Math.max(0,v))}
-function eclipseSmoothstep(a,b,v){const x=eclipseClamp01((v-a)/(b-a));return x*x*(3-2*x)}
-function eclipseLerpColor(a,b,p){
+function themeClamp01(v){return Math.min(1,Math.max(0,v))}
+function themeLerpColor(a,b,p){
   const pa=[1,3,5].map(i=>parseInt(a.slice(i,i+2),16));
   const pb=[1,3,5].map(i=>parseInt(b.slice(i,i+2),16));
-  const mix=pa.map((v,i)=>Math.round(v+((pb[i]!==undefined?pb[i]:v)-v)*eclipseClamp01(p)));
+  const mix=pa.map((v,i)=>Math.round(v+((pb[i]!==undefined?pb[i]:v)-v)*themeClamp01(p)));
   return "rgb("+mix[0]+","+mix[1]+","+mix[2]+")";
 }
 const msState={
   t:effectiveDark()?1:0, vel:0, target:effectiveDark()?1:0, travel:1,
   raf:null, dragRaf:null, lastPainted:null, gesture:null, detach:null
 };
-const msEls={
-  bubble:$("msBubble"), trackDark:$("msTrackDark"), bubbleDark:$("msBubbleDark"),
-  sunHalo:$("msSunHalo"), moonHalo:$("msMoonHalo"),
-  sunRays:$("msSunRays"), coronaRays:$("msCoronaRays"), sunDisc:$("msSunDisc"),
-  shadowDisc:$("msShadowDisc"), shadowRim:$("msShadowRim"),
-  coronaHalo:$("msCoronaHalo"), coronaRing:$("msCoronaRing"),
-  moonSvg:$("msMoonSvg"), moonFill:$("msMoonFill"), moonStroke:$("msMoonStroke")
-};
-(function buildRays(){
-  const NS="http://www.w3.org/2000/svg";
-  const line=(g,r1,r2,deg)=>{
-    const rad=deg*Math.PI/180, el=document.createElementNS(NS,"line");
-    el.setAttribute("x1",12+Math.cos(rad)*r1); el.setAttribute("y1",12+Math.sin(rad)*r1);
-    el.setAttribute("x2",12+Math.cos(rad)*r2); el.setAttribute("y2",12+Math.sin(rad)*r2);
-    g.appendChild(el);
-  };
-  [0,45,90,135,180,225,270,315].forEach(deg=>{line(msEls.sunRays,6.4,8.6,deg);line(msEls.coronaRays,5.9,9.3,deg)});
-})();
+const msEls={thumb:$("msThumb"),labelLight:$("msLabelLight"),labelDark:$("msLabelDark")};
 function msPaint(t,force){
   msState.t=t;
   if(!force&&msState.lastPainted!==null&&Math.abs(t-msState.lastPainted)<0.0004)return;
   msState.lastPainted=t;
-  msEls.bubble.style.transform="translate3d("+(t*msState.travel).toFixed(2)+"px,0,0)";
-  const tc=eclipseClamp01(t);
-  const rawP=(t-0.06)/0.88;
-  const eclipseP=rawP<0?rawP*0.5:rawP>1?1+(rawP-1)*0.55:rawP*rawP*(3-2*rawP);
-  const discOffset=(1-eclipseP)*9.4;
-  const cover=eclipseClamp01(eclipseP);
-  const totality=eclipseSmoothstep(0.82,1,tc);
-  const sunColor=eclipseLerpColor("#2B2620","#FFB340",eclipseSmoothstep(0.05,0.55,tc));
-  const raysOpacity=eclipseClamp01(1-cover*1.25);
-  const sunGlow=Math.sin(Math.PI*tc);
-  const moonFill=eclipseSmoothstep(0.3,0.95,tc);
-  const idleColor="rgba("+Math.round(43+212*tc)+","+Math.round(38+217*tc)+","+Math.round(32+223*tc)+","+(0.52+0.1*tc).toFixed(3)+")";
-  msEls.trackDark.style.opacity=tc.toFixed(3);
-  msEls.bubbleDark.style.opacity=tc.toFixed(3);
-  modeSwitchEl.style.borderColor="rgba("+Math.round(60+195*tc)+","+Math.round(60+195*tc)+","+Math.round(67+188*tc)+","+(0.14+0.06*tc).toFixed(3)+")";
-  msEls.bubble.style.borderColor="rgba(255,255,255,"+(0.85-0.53*tc).toFixed(3)+")";
-  const rot="rotate("+(tc*18).toFixed(2)+"deg)";
-  msEls.sunRays.style.opacity=String(raysOpacity);
-  msEls.sunRays.style.stroke=sunColor;
-  msEls.sunRays.style.transform=rot;
-  msEls.coronaRays.style.opacity=String(totality*0.5);
-  msEls.coronaRays.style.transform=rot;
-  msEls.sunDisc.style.fill=sunColor;
-  msEls.shadowDisc.style.transform="translateX("+discOffset.toFixed(3)+"px)";
-  msEls.shadowRim.style.stroke="rgba(255,255,255,"+(0.5*totality).toFixed(3)+")";
-  msEls.coronaHalo.style.stroke="rgba(255,255,255,"+(0.22*totality).toFixed(3)+")";
-  msEls.coronaRing.style.stroke="rgba(255,255,255,"+(0.85*totality).toFixed(3)+")";
-  msEls.sunHalo.style.opacity=String(0.85*sunGlow);
-  msEls.moonHalo.style.opacity=String(0.8*moonFill);
-  msEls.moonSvg.style.transform="rotate("+(-10*(1-tc)).toFixed(2)+"deg) scale("+(0.92+0.08*tc).toFixed(3)+")";
-  msEls.moonFill.style.opacity=String(moonFill);
-  msEls.moonStroke.style.opacity=String(1-moonFill);
-  msEls.moonStroke.style.stroke=idleColor;
+  const tc=themeClamp01(t);
+  msEls.thumb.style.transform="translate3d("+(t*msState.travel).toFixed(2)+"px,0,0)";
+  msEls.thumb.style.background=themeLerpColor("#FFFFFF","#2C2C2E",tc);
+  msEls.thumb.style.boxShadow="0 1px 4px rgba(0,0,0,"+(0.16+0.1*tc).toFixed(3)+"),inset 0 0 0 1px rgba("
+    +Math.round(255*tc)+","+Math.round(255*tc)+","+Math.round(255*tc)+","+(0.05+0.09*tc).toFixed(3)+")";
+  msEls.labelLight.style.color=themeLerpColor("#111318","#8A8F98",tc);
+  msEls.labelDark.style.color=themeLerpColor("#8A8F98","#FFFFFF",tc);
 }
 function msStopSpring(){if(msState.raf!==null)cancelAnimationFrame(msState.raf);msState.raf=null}
 function msAnimateTo(target,velocity){
@@ -6598,20 +6462,14 @@ function msPick(dark){
 function syncModeSwitch(){
   const on=effectiveDark();
   modeSwitchEl.setAttribute("aria-checked",String(on));
-  modeSwitchEl.classList.toggle("theme-switch--dark",on);
-  modeSwitchEl.classList.toggle("theme-switch--light",!on);
-  /* Oscuro Pro solo aparece junto al interruptor con el modo oscuro
-     activado; en claro mide 0 y ni se ve ni se enfoca */
+  /* Oscuro Pro solo aparece bajo el slider con el modo oscuro activado;
+     en claro mide 0 y ni se ve ni se enfoca */
   modeProWrap.classList.toggle("show",on);
   modeProWrap.setAttribute("aria-hidden",String(!on));
   modeProBtn.tabIndex=on?0:-1;
   modeProBtn.disabled=!on;
   modeProBtn.classList.toggle("on",state.mode==="dark-pro");
-  modeProBtn.setAttribute("aria-checked",String(state.mode==="dark-pro"));
-  /* El círculo del slider viaja al lado que toque si el cambio no viene
-     de su propio gesto (carga de la cuenta, toque ya confirmado…) */
-  const proTarget=state.mode==="dark-pro"?1:0;
-  if(!proState.gesture&&proState.target!==proTarget)proAnimateTo(proTarget,proState.vel);
+  modeProBtn.setAttribute("aria-pressed",String(state.mode==="dark-pro"));
   document.querySelectorAll(".mode-chip").forEach(b=>{
     const sel=b.dataset.mode===state.mode;
     b.classList.toggle("on",sel);
@@ -6625,13 +6483,13 @@ function syncModeSwitch(){
 }
 (function initModeSwitch(){
   const measure=()=>{
-    msState.travel=Math.max(1,modeSwitchEl.clientWidth*0.53-8);
+    msState.travel=Math.max(1,(modeSwitchEl.clientWidth-8)/2);
     msPaint(msState.t,true);
   };
   measure();
   if(window.ResizeObserver)new ResizeObserver(measure).observe(modeSwitchEl);
   modeSwitchEl.addEventListener("touchmove",e=>{e.preventDefault()},{passive:false});
-  const setBubbleScale=dragging=>{msEls.bubble.style.scale=dragging?"1.03":"1"};
+  const setBubbleScale=dragging=>{msEls.thumb.style.scale=dragging?"1.02":"1"};
   const endGesture=(clientX,cancelled)=>{
     const g=msState.gesture;
     if(!g)return;
@@ -6715,166 +6573,15 @@ document.querySelectorAll(".mode-chip").forEach(b=>b.addEventListener("click",()
   setMode(b.dataset.mode);
   toast("Apariencia: "+b.textContent);
 }));
-/* Oscuro Pro es un interruptor deslizante, igual que en la app y con el
-   mismo modelo que el sol/luna: el círculo blanco sigue al dedo 1:1 desde
-   el primer píxel (sin zona muerta; el umbral de 5 px solo distingue toque
-   de arrastre), con goma en los extremos, escuchas de ventana durante el
-   gesto y un solo pintado por frame con el último valor. Al soltar manda
-   la posición proyectada con el impulso y el muelle se posa desde esa
-   misma posición y velocidad; tocar la píldora lo activa o desactiva con
-   el mismo viaje. El modo NO cambia a mitad de arrastre: solo al soltar,
-   cuando ya se sabe el lado. Todo lo que se ve —círculo, texto que cambia
-   de lado fundiéndose, píldora que se vuelve negra pura con anillo y
-   halo, luna que se oscurece y distintivo ✓— lo conduce el mismo
-   progreso t en proPaint, sin transiciones CSS que se desincronicen. */
-function proPaint(t,force){
-  proState.t=t;
-  if(!force&&proState.lastPainted!==null&&Math.abs(t-proState.lastPainted)<0.0004)return;
-  proState.lastPainted=t;
-  const tc=eclipseClamp01(t);
-  proEls.circle.style.transform="translate3d("+(t*proState.travel).toFixed(2)+"px,0,0)";
-  proEls.circle.style.opacity=(0.82+0.18*tc).toFixed(3);
-  const out=eclipseSmoothstep(0.12,0.5,tc), into=eclipseSmoothstep(0.5,0.88,tc);
-  proEls.labelRight.style.opacity=String(1-out);
-  proEls.labelRight.style.transform="translate("+(-14*tc).toFixed(2)+"px,-50%)";
-  proEls.labelLeft.style.opacity=String(into);
-  proEls.labelLeft.style.transform="translate("+(14*(1-tc)).toFixed(2)+"px,-50%)";
-  modeProBtn.style.background="linear-gradient(180deg,"
-    +eclipseLerpColor("#2B2433","#17121F",tc)+" 0%,"
-    +eclipseLerpColor("#211B29","#0A0810",tc)+" 55%,"
-    +eclipseLerpColor("#1B1622","#000000",tc)+" 100%)";
-  modeProBtn.style.borderColor="rgba(255,255,255,"+(0.14+0.41*tc).toFixed(3)+")";
-  modeProBtn.style.color="rgba(255,255,255,"+(0.55+0.45*tc).toFixed(3)+")";
-  modeProBtn.style.boxShadow="inset 0 1px 0 rgba(255,255,255,"+(0.14+0.14*tc).toFixed(3)+"),"
-    +"0 0 0 2px rgba(255,255,255,"+(0.32*tc).toFixed(3)+"),"
-    +"0 "+(10+2*tc).toFixed(2)+"px "+(22+4*tc).toFixed(2)+"px rgba(0,0,0,"+(0.34+0.18*tc).toFixed(3)+"),"
-    +"0 2px "+(6+2*tc).toFixed(2)+"px rgba(0,0,0,"+(0.26+0.10*tc).toFixed(3)+")";
-  const stroke="rgba(10,8,16,"+(0.58+0.42*tc).toFixed(3)+")";
-  proEls.strokes.forEach(p=>{p.style.stroke=stroke});
-  const check=eclipseSmoothstep(0.68,0.98,tc);
-  proEls.check.style.opacity=String(check);
-  proEls.check.style.transform="scale("+check.toFixed(3)+")";
-}
-function proStopSpring(){if(proState.raf!==null)cancelAnimationFrame(proState.raf);proState.raf=null}
-function proAnimateTo(target,velocity){
-  proState.target=target;
-  proStopSpring();
-  if(REDUCED_MOTION.matches){proState.vel=0;proPaint(target);return}
-  let x=proState.t;
-  let v=Math.max(-4,Math.min(4,velocity||0));
-  let last=performance.now();
-  const OMEGA=13,ZETA=0.85;
-  const step=now=>{
-    const dt=Math.min(1/30,Math.max(0.0001,(now-last)/1000));
-    last=now;
-    const sub=4,h=dt/sub;
-    for(let i=0;i<sub;i++){
-      const accel=-OMEGA*OMEGA*(x-target)-2*ZETA*OMEGA*v;
-      v+=accel*h; x+=v*h;
-    }
-    proState.vel=v;
-    if(Math.abs(x-target)<0.0006&&Math.abs(v)<0.006){
-      proState.vel=0;proState.raf=null;proPaint(target);return;
-    }
-    proPaint(x);
-    proState.raf=requestAnimationFrame(step);
-  };
-  proState.raf=requestAnimationFrame(step);
-}
-/* Confirma el lado elegido: el círculo ya viaja (proAnimateTo antes de
-   setMode, para que syncModeSwitch no reinicie el muelle) y el modo se
-   aplica al instante, con su fundido de interfaz de siempre */
-function proSet(on,velocity){
-  proAnimateTo(on?1:0,velocity||0);
-  if(on===(state.mode==="dark-pro"))return;
-  if(on){setMode("dark-pro");toast("Oscuro Pro ⚫")}
-  else{setMode("dark");toast("Oscuro normal")}
-}
-(function initModePro(){
-  const measure=()=>{
-    proState.travel=Math.max(1,modeProBtn.clientWidth-proEls.circle.offsetWidth-10);
-    proPaint(proState.t,true);
-  };
-  measure();
-  if(window.ResizeObserver)new ResizeObserver(measure).observe(modeProBtn);
-  modeProBtn.addEventListener("touchmove",e=>{e.preventDefault()},{passive:false});
-  const setCircleScale=dragging=>{proEls.circle.style.scale=dragging?"1.04":"1"};
-  const endGesture=(cancelled)=>{
-    const g=proState.gesture;
-    if(!g)return;
-    if(proState.dragRaf!==null)cancelAnimationFrame(proState.dragRaf);
-    proState.dragRaf=null;
-    proState.gesture=null;
-    if(proState.detach)proState.detach();
-    proState.detach=null;
-    setCircleScale(false);
-    if(cancelled){
-      proState.suppressClick=true;
-      setTimeout(()=>{proState.suppressClick=false},350);
-      proAnimateTo(state.mode==="dark-pro"?1:0,proState.vel);
-      return;
-    }
-    if(!g.moved)return; /* toque: lo confirma el click, que alterna el lado */
-    proState.suppressClick=true;
-    setTimeout(()=>{proState.suppressClick=false},350);
-    const lastSample=g.samples[g.samples.length-1];
-    const velocity=lastSample&&performance.now()-lastSample.time>80?0:proState.vel;
-    const projected=proState.t+velocity*0.16;
-    proSet(projected>=0.5,velocity);
-  };
-  modeProBtn.addEventListener("pointerdown",e=>{
-    if(modeProBtn.disabled)return;
-    if(e.button!==undefined&&e.button!==0)return;
-    if(proState.gesture)return;
-    proStopSpring();
-    proState.vel=0;
-    const pointerId=e.pointerId;
-    proState.gesture={pointerId:pointerId,startX:e.clientX,startT:proState.t,moved:false,samples:[{x:proState.t,time:performance.now()}]};
-    setCircleScale(true);
-    try{modeProBtn.setPointerCapture(pointerId)}catch(err){}
-    const onMove=ev=>{
-      const g=proState.gesture;
-      if(!g||ev.pointerId!==pointerId)return;
-      ev.preventDefault();
-      const events=typeof ev.getCoalescedEvents==="function"?ev.getCoalescedEvents():[];
-      const lastEvent=events.length>0?events[events.length-1]:ev;
-      const dx=(lastEvent&&lastEvent.clientX!==undefined?lastEvent.clientX:ev.clientX)-g.startX;
-      if(Math.abs(dx)>=5)g.moved=true;
-      const raw=g.startT+dx/proState.travel;
-      const value=raw<0?Math.max(-0.06,raw*0.25):raw>1?1+Math.min(0.06,(raw-1)*0.25):raw;
-      const now=performance.now();
-      g.samples.push({x:value,time:now});
-      while(g.samples.length>2&&now-g.samples[0].time>90)g.samples.shift();
-      const first=g.samples[0];
-      if(first&&now>first.time)proState.vel=((value-first.x)/(now-first.time))*1000;
-      proState.t=value;
-      if(proState.dragRaf===null){
-        proState.dragRaf=requestAnimationFrame(()=>{
-          proState.dragRaf=null;
-          if(proState.gesture)proPaint(proState.t);
-        });
-      }
-    };
-    const onUp=ev=>{if(ev.pointerId===pointerId)endGesture(false)};
-    const onCancel=ev=>{if(ev.pointerId===pointerId)endGesture(true)};
-    window.addEventListener("pointermove",onMove,{passive:false});
-    window.addEventListener("pointerup",onUp);
-    window.addEventListener("pointercancel",onCancel);
-    proState.detach=()=>{
-      window.removeEventListener("pointermove",onMove);
-      window.removeEventListener("pointerup",onUp);
-      window.removeEventListener("pointercancel",onCancel);
-    };
-  });
-  modeProBtn.addEventListener("click",()=>{
-    if(proState.suppressClick)return;
-    proSet(state.mode!=="dark-pro",proState.vel);
-  });
-  modeProBtn.addEventListener("keydown",e=>{
-    if(e.key==="ArrowLeft"||e.key==="Home"){e.preventDefault();proSet(false,0)}
-    else if(e.key==="ArrowRight"||e.key==="End"){e.preventDefault();proSet(true,0)}
-  });
-})();
+/* Oscuro Pro es un botón pulsable, no un slider: un toque lo enciende
+   (negro puro) o lo apaga (oscuro normal), con el mismo fundido de
+   interfaz de siempre. El estado encendido lo pinta la clase .on que
+   pone syncModeSwitch. */
+modeProBtn.addEventListener("click",()=>{
+  if(modeProBtn.disabled)return;
+  if(state.mode==="dark-pro"){setMode("dark");toast("Oscuro normal")}
+  else{setMode("dark-pro");toast("Oscuro Pro ⚫")}
+});
 function setPastel(p){
   state.pastel=p;
   const r=document.documentElement;
