@@ -161,7 +161,7 @@ h1,h2,h3{font-family:var(--font-display)}
 .tabrow{display:flex;align-items:stretch;gap:10px}
 #tabbar{pointer-events:auto;flex:1;min-width:0;border-radius:999px;padding:6px;touch-action:none}
 #tabbar .tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
-.nav-indicator{position:absolute;top:0;bottom:0;left:0;width:calc((100% - 6px)/4);border-radius:9999px;pointer-events:none;transition:transform .38s var(--ease-ios),opacity .3s ease,background var(--theme-dur) var(--ease-ios),border-color var(--theme-dur) var(--ease-ios),box-shadow var(--theme-dur) var(--ease-ios);will-change:transform}
+.nav-indicator{position:absolute;top:0;bottom:0;left:0;width:calc((100% - 6px)/4);border-radius:9999px;pointer-events:none;transform-origin:center;transition:transform .38s cubic-bezier(.32,.72,.24,1),opacity .3s ease,background var(--theme-dur) var(--ease-ios),border-color var(--theme-dur) var(--ease-ios),box-shadow var(--theme-dur) var(--ease-ios);will-change:transform}
 .tabbtn{position:relative;z-index:1;min-height:56px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:999px;font-size:11px;line-height:1;color:var(--dim);font-weight:500;touch-action:none}
 .tabbtn .tic{height:32px;display:flex;align-items:center;justify-content:center;transition:transform .3s ease,color var(--theme-dur) var(--ease-ios);color:#000}
 .tabbtn.active{font-weight:700;color:var(--accent)}
@@ -223,9 +223,8 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
 [data-glass-moving] [data-glass-highlight]{opacity:0}
 .seg button{position:relative;isolation:isolate}
 .seg-hl{position:absolute;inset:0;z-index:-1;border-radius:999px;background:var(--surface);box-shadow:0 1px 4px rgba(26,35,58,.15);pointer-events:none}
-.tab-hl{position:absolute;inset:0;z-index:-1;border-radius:999px;pointer-events:none}
-#tabbar [data-glass-traveling] .tabbtn.active{color:var(--dim);font-weight:500}
-#tabbar [data-glass-traveling] .tabbtn.active .tic{transform:none}
+/* La barra de pestañas no lleva lente: su píldora activa es el cristal
+   luminoso .nav-indicator, que se desplaza con translateX como en la app */
 
 /* ===== Cabecera de herramienta (Header de la app) ===== */
 .tool-header{width:100%;max-width:512px;margin:0 auto;padding:14px 16px 8px;display:flex;align-items:center;gap:12px;flex-shrink:0}
@@ -267,19 +266,19 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
 .seo-note{font-size:12px;color:var(--dim);line-height:1.6;margin:20px 0 0}
 
 /* Planificación */
-.plan-card{border-radius:44px;margin-top:12px;background:color-mix(in srgb,var(--accent) 8%,var(--surface));position:relative;overflow:hidden}
+.plan-card{border-radius:44px;margin-top:12px;background:color-mix(in srgb,var(--accent) 8%,var(--surface));border:1px solid var(--border);box-shadow:none;position:relative;overflow:hidden}
 .day-nav{display:flex;align-items:center;gap:8px}
-.day-arrow{width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--accent) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;flex-shrink:0}
-.plan-progress{margin-top:12px;height:8px;border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+.day-arrow{width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--accent) 14%,transparent);border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;flex-shrink:0}
+.plan-progress{margin-top:12px;height:8px;border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--accent) 16%,transparent)}
 .plan-progress i{display:block;height:100%;border-radius:999px;background:var(--accent);transition:width .5s var(--ease-ios)}
-.plan-card .add-btn{background:color-mix(in srgb,var(--accent) 6%,var(--surface));border-color:color-mix(in srgb,var(--accent) 45%,transparent);color:var(--accent)}
+.plan-card .add-btn{background:color-mix(in srgb,var(--accent) 6%,transparent);border:1px dashed color-mix(in srgb,var(--accent) 45%,transparent);color:var(--accent);box-shadow:none}
 .plan-topics{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.plan-topic-tag{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.25;background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent);text-align:left}
+.plan-topic-tag{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.25;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);text-align:left}
 .cal-day .book{position:absolute;bottom:-5px;right:-2px;font-size:10px;line-height:1}
 .day-title{flex:1;min-width:0;text-align:center}
-.day-title .d{font-family:var(--font-display);font-weight:800;font-size:19px;line-height:1.2;text-transform:capitalize;margin:0}
+.day-title .d{font-family:var(--font-display);font-weight:800;font-size:19px;line-height:1.2;margin:0;text-align:center}
 .day-title .s{font-size:12.5px;color:var(--dim);margin-top:2px;text-align:center}
-.back-today{display:block;margin:10px auto 0;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);color:var(--accent);font-size:12.5px;font-weight:700}
+.back-today{display:block;margin:10px auto 0;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);color:var(--accent);font-size:12.5px;font-weight:700}
 .pend-head{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#D97706;margin:16px 0 0;text-align:left}
 @media (prefers-color-scheme: dark){ .pend-head{color:#FBBF24} }
 :root[data-theme="dark"] .pend-head, :root[data-theme="dark-pro"] .pend-head{color:#FBBF24}
@@ -317,7 +316,7 @@ button[data-glass-ready]{transition:color var(--theme-dur) var(--ease-ios)}
 .plan-form-topics{margin-top:14px;text-align:left}
 .plan-form-topics .flabel{margin:0}
 .topic-pick-sel{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.topic-pick-sel button{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:6px 10px;border-radius:999px;font-size:12.5px;font-weight:700;text-align:left;background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent)}
+.topic-pick-sel button{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:6px 10px;border-radius:999px;font-size:12.5px;font-weight:700;text-align:left;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
 .topic-pick-list{margin-top:8px;max-height:192px;overflow-y:auto;border:1px solid var(--border);border-radius:22px;background:var(--surface)}
 .topic-pick-list button{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;text-align:left;border-top:1px solid var(--border)}
 .topic-pick-list button:first-child{border-top:0}
@@ -1467,6 +1466,9 @@ service cloud.firestore {
           </button></section>
         </div>
 
+        <h2 class="aj-sec">Modo tablet</h2>
+        <section class="card anim-rise" style="--d:80ms" aria-label="Panel derecho en modo tablet" id="tabletSettings"></section>
+
         <h2 class="aj-sec">Accesos rápidos</h2>
         <section class="card anim-rise" style="--d:85ms;display:flex;flex-direction:column;gap:16px" aria-label="Destino de los accesos rápidos de Inicio" id="quickSettings"></section>
 
@@ -1531,8 +1533,9 @@ service cloud.firestore {
       <!-- Barra de pestañas + Buscar -->
       <div class="tabrow">
         <nav id="tabbar" class="liquid-glass-nav" aria-label="Navegación principal — desliza horizontalmente para cambiar de pestaña">
-          <div class="tabs" id="tabsGrid" data-glass-host>
-            <button class="tabbtn active" role="tab" aria-selected="true" data-tab="inicio"><span data-glass-highlight class="tab-hl liquid-glass-active" aria-hidden="true"></span><span class="tic"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.1 21.5 11h-2.7v8.6a1.4 1.4 0 0 1-1.4 1.4h-3.9v-6h-3v6H6.6a1.4 1.4 0 0 1-1.4-1.4V11H2.5L12 3.1Z"/></svg></span>Inicio</button>
+          <div class="tabs" id="tabsGrid">
+            <span class="nav-indicator liquid-glass-active" id="navIndicator" aria-hidden="true"></span>
+            <button class="tabbtn active" role="tab" aria-selected="true" data-tab="inicio"><span class="tic"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.1 21.5 11h-2.7v8.6a1.4 1.4 0 0 1-1.4 1.4h-3.9v-6h-3v6H6.6a1.4 1.4 0 0 1-1.4-1.4V11H2.5L12 3.1Z"/></svg></span>Inicio</button>
             <button class="tabbtn" role="tab" aria-selected="false" data-tab="legislacion"><span class="tic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M8 21h8"/><path d="M12 5.5H5.5M12 5.5h6.5"/><path d="M5.5 5.5 3 11h5L5.5 5.5Z" fill="currentColor" stroke="none" opacity="0.9"/><path d="M18.5 5.5 16 11h5l-2.5-5.5Z" fill="currentColor" stroke="none" opacity="0.9"/><path d="M3 11c.7 1.1 1.5 1.6 2.5 1.6S7.3 12.1 8 11"/><path d="M16 11c.7 1.1 1.5 1.6 2.5 1.6S20.3 12.1 21 11"/><circle cx="12" cy="3" r="1" fill="currentColor" stroke="none"/></svg></span>Leyes</button>
             <button class="tabbtn" role="tab" aria-selected="false" data-tab="novedades"><span class="tic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8.5h1.6A1.4 1.4 0 0 1 21 9.9v7.6a2 2 0 0 1-2 2H6.8"/><path d="M18 19.5H6.8a2 2 0 0 1-2-2V6.3A1.8 1.8 0 0 1 6.6 4.5H18Z"/><rect x="7.6" y="7.3" width="4.6" height="3.6" rx="0.7" fill="currentColor" stroke="none"/><path d="M14.8 8h1.4"/><path d="M14.8 10h1.4"/><path d="M7.6 13.8h7.6"/><path d="M7.6 16.4h7.6"/></svg></span>Novedades</button>
             <button class="tabbtn" role="tab" aria-selected="false" data-tab="sonidos"><span class="tic"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.55 5.4 21.15 3.9v3.4L9.55 8.8Z"/><path d="M9.55 5.4h1.8v12.4h-1.8Z"/><path d="M19.35 3.9h1.8v12.4h-1.8Z"/><ellipse cx="7" cy="17.8" rx="3.1" ry="2.4" transform="rotate(-18 7 17.8)"/><ellipse cx="16.8" cy="16.3" rx="3.1" ry="2.4" transform="rotate(-18 16.8 16.3)"/></svg></span>Sonidos</button>
@@ -1786,6 +1789,7 @@ const state={
   newsTopics:new Set(["laboral"]), newsLast:null, newsGenerated:null, newsSearching:false, newsItems:[], newsLoaded:false,
   stats:{todayMin:0,pomos:0},
   quickTargets:{calendario:"opokit",calculadora:"opokit",notas:"opokit"},
+  tabletRight:"calendario",
   googleEmail:"", foxUnlocked:false,
   mode:"sistema", pastel:"ninguno"
 };
@@ -1795,6 +1799,7 @@ const isDesktop=()=>window.matchMedia("(min-width: 900px) and (orientation: land
 
 /* ================= NAVEGACIÓN ================= */
 let tabAnimFlip={next:0,prev:0};
+let lastTabIndex=0;
 let suppressEnterAnim=false;
 function go(view){
   const from=state.view;
@@ -1821,22 +1826,23 @@ function applyLayout(){
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("visible"));
   if(desk){
     $("screen-inicio").classList.add("visible");
-    const right=v==="inicio"?"calendario":v;
+    const right=v==="inicio"?(state.tabletRight==="temas"?"temas":"calendario"):v;
     const rs=$("screen-"+right); if(rs)rs.classList.add("visible");
   }else{
     const s=$("screen-"+v); if(s)s.classList.add("visible");
   }
-  /* Indicador de pestañas: el resaltado plano vive dentro de la pestaña activa y la lente
-     de cristal de Tabs viaja hasta él (window.__tabLensSync lo pone en marcha) */
+  /* Píldora activa de la barra (como en la app): cristal luminoso de ancho
+     calc((100% - 6px)/4) que se desplaza con translateX en .38 s con la
+     curva iOS; fuera de las pestañas desaparece encogiéndose en su sitio */
   document.querySelectorAll(".tabbtn").forEach(b=>{
     const on=b.dataset.tab===v;
     b.classList.toggle("active",on);
     b.setAttribute("aria-selected",String(on));
-    const hl=b.querySelector("[data-glass-highlight]");
-    if(on&&!hl)b.insertAdjacentHTML("afterbegin",'<span data-glass-highlight class="tab-hl liquid-glass-active" aria-hidden="true"></span>');
-    if(!on&&hl)hl.remove();
   });
-  if(window.__tabLensSync)window.__tabLensSync();
+  const navInd=$("navIndicator"), tabIdx=NAV_TABS.indexOf(v);
+  if(tabIdx>=0)lastTabIndex=tabIdx;
+  navInd.style.transform="translateX(calc("+lastTabIndex+" * (100% + 2px))) scale("+(tabIdx>=0?1:.55)+")";
+  navInd.style.opacity=tabIdx>=0?"1":"0";
   $("searchPillInd").style.opacity=v==="busqueda"?"1":"0";
   $("searchPillBtn").classList.toggle("active",v==="busqueda");
   /* Barra del reproductor: solo en Sonidos. Mini-barra de sonidos: fuera de Sonidos */
@@ -2297,7 +2303,7 @@ function makePlanForm(prefix,getDay,onSaved){
     $(prefix+"Form").style.display="block";
     setTimeout(()=>{$(prefix+"TitleIn").focus();$(prefix+"Form").scrollIntoView({behavior:"smooth",block:"center"})},60);
   }
-  function close(){$(prefix+"Form").style.display="none";F.editingId=null;F.editingDay=null;if(onSaved)onSaved()}
+  function close(){const wasOpen=$(prefix+"Form").style.display!=="none";$(prefix+"Form").style.display="none";F.editingId=null;F.editingDay=null;if(wasOpen&&onSaved)onSaved()}
   $(prefix+"Cancel").addEventListener("click",close);
   $(prefix+"Save").addEventListener("click",()=>{
     let title=$(prefix+"TitleIn").value.trim();
@@ -2350,9 +2356,10 @@ let planDay=todayKey(), planDir=0;
 const planForm=makePlanForm("plan",()=>planDay,()=>renderPlan());
 function renderPlan(){
   const rel=relLabel(planDay);
-  $("planDayTitle").innerHTML=(rel?'<span style="color:var(--accent)">'+rel+" · </span>":"")+esc(capWords(fmtDayLong(planDay)));
+  const dayTxt=fmtDayLong(planDay);
+  $("planDayTitle").innerHTML=(rel?'<span style="color:var(--accent)">'+rel+" · </span>":"")+esc(dayTxt.charAt(0).toUpperCase()+dayTxt.slice(1));
   const own=planItems(planDay), done=own.filter(i=>i.done).length;
-  $("planDaySub").textContent=own.length?done+"/"+own.length+" hecho"+(own.length>1?"s":"")+(done===own.length?" 🎉":""):"Sin objetivos";
+  $("planDaySub").textContent=own.length?done+"/"+own.length+" hechos":"Sin objetivos";
   const prog=$("planProgress");
   prog.style.display=own.length?"block":"none";
   if(own.length){prog.setAttribute("aria-valuenow",done);prog.setAttribute("aria-valuemax",own.length);
@@ -2370,15 +2377,26 @@ function renderPlan(){
   planDir=0;
 }
 function refreshPlan(){renderPlan();renderCalendar();renderTemarioCard()}
-$("planPrev").addEventListener("click",()=>{planDir=-1;planDay=addDaysKey(planDay,-1);planForm.close();renderPlan()});
-$("planNext").addEventListener("click",()=>{planDir=1;planDay=addDaysKey(planDay,1);planForm.close();renderPlan()});
-$("planToday").addEventListener("click",()=>{planDir=planDay>todayKey()?-1:1;planDay=todayKey();planForm.close();renderPlan()});
+$("planPrev").addEventListener("click",()=>{planForm.close();planDir=-1;planDay=addDaysKey(planDay,-1);renderPlan()});
+$("planNext").addEventListener("click",()=>{planForm.close();planDir=1;planDay=addDaysKey(planDay,1);renderPlan()});
+$("planToday").addEventListener("click",()=>{planForm.close();planDir=planDay>todayKey()?-1:1;planDay=todayKey();renderPlan()});
 $("planAddBtn").addEventListener("click",()=>planForm.open(planDay,null));
 wirePlanList($("planBody"),()=>planDay,planForm);
-(function(){let sx=null;const card=$("planCard");
-  card.addEventListener("touchstart",e=>{sx=e.touches[0].clientX},{passive:true});
-  card.addEventListener("touchend",e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;
-    if(Math.abs(dx)>56){planDir=dx<0?1:-1;planDay=addDaysKey(planDay,planDir);planForm.close();renderPlan()}},{passive:true});
+/* Deslizar horizontal sobre la tarjeta cambia de día (umbral 48 px, como en
+   la app); el clic que sigue al gesto se suprime para no pulsar lo de debajo */
+(function(){let sx=null,sy=null,suppress=false;const card=$("planCard");
+  card.addEventListener("touchstart",e=>{
+    if(e.target.closest("input,textarea,select")){sx=null;return}
+    sx=e.touches[0].clientX;sy=e.touches[0].clientY;
+  },{passive:true});
+  card.addEventListener("touchend",e=>{if(sx===null)return;
+    const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; sx=null;
+    if(Math.abs(dx)>=48&&Math.abs(dx)>Math.abs(dy)){
+      planForm.close();planDir=dx<0?1:-1;planDay=addDaysKey(planDay,planDir);renderPlan();
+      suppress=true;setTimeout(()=>{suppress=false},350);
+    }},{passive:true});
+  card.addEventListener("touchcancel",()=>{sx=null},{passive:true});
+  card.addEventListener("click",e=>{if(suppress){e.preventDefault();e.stopPropagation();suppress=false}},true);
 })();
 
 /* --- Calendario --- */
@@ -4257,7 +4275,7 @@ const LG = window.LiquidGlass;
    sol/luna y Oscuro Pro (cristal CSS propio), los del kit exacto de Temas
    (Dominado y el menú de tres puntos, que React repinta y no deben llevar un
    canvas ajeno dentro) y las piezas de la bandeja de cada tema */
-const LG_BTN_OFF = ".sound-card,.result-card,.temario-card,.tool-card,.mode-switch,.theme-switch,.mode-pro,.pastel-card,.cal-day,.calc-key,.switch,.tabbtn,.seg button,.mb-open,.scrim,.fox-btn,.clear,#searchPillBtn,.dominado-glass,.opciones-glass,.dominado-fallback,.opciones-fallback,.tray-btn,.visto-ctl button,.topic-show,.topic-edit button,.plan-topic-tag,.topic-pick";
+const LG_BTN_OFF = "#planCard button,.sound-card,.result-card,.temario-card,.tool-card,.mode-switch,.theme-switch,.mode-pro,.pastel-card,.cal-day,.calc-key,.switch,.tabbtn,.seg button,.mb-open,.scrim,.fox-btn,.clear,#searchPillBtn,.dominado-glass,.opciones-glass,.dominado-fallback,.opciones-fallback,.tray-btn,.visto-ctl button,.topic-show,.topic-edit button,.plan-topic-tag,.topic-pick";
 const lgBtnViews = new Map();
 function lgRgbStr(c){ return "#" + c.slice(0, 3).map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join("") }
 function lgMixRgb(a, b, t){ return [LG.lerp(a[0], b[0], t), LG.lerp(a[1], b[1], t), LG.lerp(a[2], b[2], t)] }
@@ -4415,7 +4433,7 @@ window.addEventListener("resize", lgQueueScan);
 lgScanButtons();
 /* ===== Botones Liquid Glass: pull — al mantener y arrastrar, el botón sigue un poco al puntero y se estira en la dirección del tirón; al soltar vuelve con los muelles HOVER_X (ω 17, ζ 0,42) y HOVER_Y (ω 12, ζ 0,34) de physics.ts, integrados con el stepSpring exacto del repositorio, así que rebota y se balancea como una gota ===== */
 (function(){
-  const OFF=".sound-card,.result-card,.temario-card,.tool-card,.mode-switch,.pastel-card,.cal-day,.calc-key,.switch,.tabbtn,.seg button,.mb-open,.scrim,.fox-btn,#searchPillBtn";
+  const OFF="#planCard button,.sound-card,.result-card,.temario-card,.tool-card,.mode-switch,.pastel-card,.cal-day,.calc-key,.switch,.tabbtn,.seg button,.mb-open,.scrim,.fox-btn,#searchPillBtn";
   const LG=window.LiquidGlass;
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
   let cur=null;
@@ -4933,15 +4951,9 @@ function createGlassLens(root, soft){
     },
   };
 }
-/* La barra flotante de pestañas, con el funcionamiento de Tabs (prueba): la selección viaja
-   como lente de cristal sobre el resaltado plano de la pestaña activa; el barrido horizontal
-   de siempre sobre la barra sigue cambiando de pestaña, y la lente lo sigue */
-(function(){
-  const tabsBox = document.querySelector("#tabbar .tabs");
-  if (!tabsBox) return;
-  const lens = createGlassLens(tabsBox, { travelW: 0.02, travelH: 0.05, mag: 0.015, refract: 0.3, disp: 0.15, edge: 0.5, slide: { omega: 9, zeta: 1 }, press: { omega: 10, zeta: 0.95 } });
-  window.__tabLensSync = () => lens.sync(true);
-})();
+/* La barra flotante de pestañas va como en la app: sin lente de cristal; la
+   píldora activa se desplaza con translateX (applyLayout) y el barrido
+   horizontal sobre la barra cambia de pestaña siguiéndola */
 /* Deslizar la mini-barra de sonidos: arriba abre Sonidos; a un lado la elimina */
 (function(){
   const bar=$("soundBar");let sx=null,sy=null;
@@ -6631,6 +6643,52 @@ $("quickSettings").addEventListener("keydown",e=>{
   else if(e.key==="End")n=btns.length-1;
   if(n!==i){e.preventDefault();btns[n].focus();btns[n].click()}
 });
+/* Modo tablet: qué ventana se abre en el panel derecho junto a Inicio
+   (Calendario, como hasta ahora, o Temas). La elección se guarda con el
+   resto de ajustes y se respeta al reabrir */
+function renderTabletSetting(){
+  const host=$("tabletSettings"); if(!host)return;
+  const sel=state.tabletRight==="temas"?"temas":"calendario";
+  if(!host.querySelector("[data-tablet-right]")){
+    const btn=(t,label)=>'<button role="radio" aria-checked="'+(sel===t)+'" tabindex="'+(sel===t?"0":"-1")+'" data-tablet-right="'+t+'" class="'+(sel===t?"on":"")+'">'+(sel===t?'<span data-glass-highlight class="seg-hl" aria-hidden="true"></span>':"")+label+"</button>";
+    host.innerHTML='<p style="font-weight:700;font-size:14.5px;margin:0;text-align:left">Panel derecho</p>'
+      +'<p class="news-desc" style="margin-top:4px">En pantalla ancha horizontal, Inicio queda a la izquierda y la ventana elegida se abre a la derecha.</p>'
+      +'<div class="seg" role="radiogroup" data-glass-host aria-label="Ventana del panel derecho en modo tablet" style="margin-top:12px">'+btn("calendario","Calendario")+btn("temas","Temas")+"</div>";
+    host.querySelectorAll(".seg").forEach(seg=>{seg._lens=createGlassLens(seg)});
+    return;
+  }
+  host.querySelectorAll("[data-tablet-right]").forEach(b=>{
+    const on=b.dataset.tabletRight===sel;
+    b.classList.toggle("on",on);
+    b.setAttribute("aria-checked",String(on));
+    b.tabIndex=on?0:-1;
+    const hl=b.querySelector("[data-glass-highlight]");
+    if(on&&!hl)b.insertAdjacentHTML("afterbegin",'<span data-glass-highlight class="seg-hl" aria-hidden="true"></span>');
+    if(!on&&hl)hl.remove();
+  });
+  host.querySelectorAll(".seg").forEach(seg=>{if(seg._lens)seg._lens.sync(true)});
+}
+$("tabletSettings").addEventListener("click",e=>{
+  const b=e.target.closest("[data-tablet-right]");if(!b)return;
+  state.tabletRight=b.dataset.tabletRight;
+  renderTabletSetting();
+  applyLayout();
+  if(window.__fbSaveNow)window.__fbSaveNow();
+  toast("Panel derecho: "+(state.tabletRight==="temas"?"Temas":"Calendario"));
+});
+$("tabletSettings").addEventListener("keydown",e=>{
+  const b=e.target.closest?e.target.closest("[data-tablet-right]"):null;
+  if(!b)return;
+  if(!["ArrowRight","ArrowDown","ArrowLeft","ArrowUp","Home","End"].includes(e.key))return;
+  const btns=[...b.closest(".seg").querySelectorAll("[data-tablet-right]")];
+  const i=btns.indexOf(b);
+  let n=i;
+  if(e.key==="ArrowRight"||e.key==="ArrowDown")n=(i+1)%btns.length;
+  else if(e.key==="ArrowLeft"||e.key==="ArrowUp")n=(i-1+btns.length)%btns.length;
+  else if(e.key==="Home")n=0;
+  else if(e.key==="End")n=btns.length-1;
+  if(n!==i){e.preventDefault();btns[n].focus();btns[n].click()}
+});
 /* Cuenta (Firebase Authentication: Google o correo y contraseña) */
 function renderGoogle(){
   const linked=$("googleLinked");
@@ -6748,6 +6806,7 @@ renderTests();
 renderBaremo();
 probCalc();
 renderQuickSettings();
+renderTabletSetting();
 renderPastels();
 setMode("sistema");
 renderGoogle();
@@ -6807,7 +6866,7 @@ function fbSnapshot(){
   return {
     plan:state.plan, examDate:state.examDate, topics:state.topics, notes:state.notes,
     lawFavs:Array.from(state.lawFavs), newsTopics:Array.from(state.newsTopics),
-    quickTargets:state.quickTargets, mode:state.mode, pastel:state.pastel,
+    quickTargets:state.quickTargets, tabletRight:state.tabletRight, mode:state.mode, pastel:state.pastel,
     foxUnlocked:state.foxUnlocked, stats:state.stats,
     cards:fc.cards, baremo:{rows:baremo.rows, merits:baremo.merits},
     calcHist:calcHist, volume:player.volume
@@ -6823,6 +6882,7 @@ function fbApply(d){
     state.lawFavs=new Set(Array.isArray(d.lawFavs)?d.lawFavs:[]);
     state.newsTopics=new Set(Array.isArray(d.newsTopics)&&d.newsTopics.length?d.newsTopics:["laboral"]);
     if(d.quickTargets)state.quickTargets=d.quickTargets;
+    if(d.tabletRight==="temas"||d.tabletRight==="calendario")state.tabletRight=d.tabletRight;
     if(d.stats)state.stats=d.stats;
     state.foxUnlocked=!!d.foxUnlocked;
     document.getElementById("foxThemeSec").style.display=state.foxUnlocked?"block":"none";
@@ -6839,7 +6899,7 @@ function fbApply(d){
     if(d.pastel)setPastel(d.pastel);
     renderPlan(); renderCalendar(); renderLaws(); renderNewsTopics(); renderNotes();
     renderTemas(); renderTemarioCard(); renderTests(); renderBaremo();
-    renderQuickSettings(); paintStats(); renderCalcHist();
+    renderQuickSettings(); renderTabletSetting(); applyLayout(); paintStats(); renderCalcHist();
   }catch(e){}
   /* Si al cargar se normalizaron temas (estado/id con otro formato), se
      fuerza el guardado para que lo guardado coincida con lo que se ve */
