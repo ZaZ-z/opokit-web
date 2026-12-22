@@ -13,12 +13,12 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/inicio.svg" width="260" alt="Pantalla de Inicio de Opokit con cuenta atrás del examen, objetivos y temario" />
-  <img src="docs/screenshots/temas.svg" width="260" alt="Pantalla de Temas y estadísticas de Opokit" />
-  <img src="docs/screenshots/herramientas.svg" width="260" alt="Herramientas de Opokit: legislación, test de una ley y sonidos" />
+  <img src="docs/screenshots/inicio.svg" width="260" alt="Pantalla de Inicio de la app Opokit con objetivos, temario y barra flotante Liquid Glass" />
+  <img src="docs/screenshots/temas.svg" width="260" alt="Pantalla de Temas y estadísticas de la app Opokit con cuenta atrás del examen" />
+  <img src="docs/screenshots/herramientas.svg" width="260" alt="Tests y tarjetas de la app Opokit con el test de una ley por temática y número de preguntas" />
 </p>
 
-<p align="center"><sub>Inicio con tu examen y objetivos · Temas y estadísticas · Legislación, tests y sonidos</sub></p>
+<p align="center"><sub>La app Android nativa: Inicio · Temas y estadísticas · Tests y tarjetas con test de una ley</sub></p>
 
 ---
 
