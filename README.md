@@ -12,13 +12,21 @@
 
 </div>
 
+> 🚧 **Opokit está aún en desarrollo temprano.** La app ya se puede probar y usar, pero sigue creciendo: habrá cambios, mejoras y funciones nuevas, y alguna cosa puede fallar o cambiar de sitio entre versiones.
+
 <p align="center">
   <img src="docs/screenshots/inicio.svg" width="260" alt="Pantalla de Inicio de la app Opokit con objetivos, temario y barra flotante Liquid Glass" />
-  <img src="docs/screenshots/temas.svg" width="260" alt="Pantalla de Temas y estadísticas de la app Opokit con cuenta atrás del examen" />
-  <img src="docs/screenshots/herramientas.svg" width="260" alt="Tests y tarjetas de la app Opokit con el test de una ley por temática y número de preguntas" />
+  <img src="docs/screenshots/legislacion.svg" width="260" alt="Pantalla de Legislación de la app Opokit con normas y enlace al BOE" />
+  <img src="docs/screenshots/sonidos.svg" width="260" alt="Pantalla de Sonidos de la app Opokit con reproductor flotante" />
 </p>
 
-<p align="center"><sub>La app Android nativa: Inicio · Temas y estadísticas · Tests y tarjetas con test de una ley</sub></p>
+<p align="center">
+  <img src="docs/screenshots/buscar-herramientas.svg" width="260" alt="Pantalla de Buscar y herramientas de la app Opokit" />
+  <img src="docs/screenshots/calendario.svg" width="260" alt="Calendario de la app Opokit con objetivos del día" />
+  <img src="docs/screenshots/calculadora.svg" width="260" alt="Calculadora de la app Opokit" />
+</p>
+
+<p align="center"><sub>Capturas reales de la app Android nativa: Inicio · Legislación · Sonidos · Buscar y herramientas · Calendario · Calculadora</sub></p>
 
 ---
 
@@ -73,7 +81,7 @@ Opokit está diseñada para que estudiar se sienta bien:
 
 ## 📱 También en Android
 
-Además de la web, Opokit tiene una **app Android nativa** con el mismo diseño, la misma cuenta y los mismos datos: animaciones fluidas, gestos predictivos, widgets en Inicio, test de leyes y sonido/temporizadores en segundo plano.
+Además de la web, Opokit tiene una **app Android nativa** con el mismo diseño, la misma cuenta y los mismos datos: animaciones fluidas, gestos predictivos, widgets en Inicio, test de leyes y sonido/temporizadores en segundo plano. Ten en cuenta que **aún está en desarrollo temprano**, así que irá recibiendo mejoras y cambios con frecuencia.
 
 ## 🚀 Cómo probarla
 
