@@ -6,9 +6,8 @@
 
 **Temario, legislación, tests, temporizadores, sonidos y objetivos — con un diseño Liquid Glass que da gusto usar cada día.**
 
-[![Probar Opokit Web](https://img.shields.io/badge/▶_Probar_Opokit_Web-opokit--19daa.web.app-0F766E?style=for-the-badge)](https://opokit-19daa.web.app)
-[![Web](https://img.shields.io/badge/Web-Firebase_Hosting-FFCA28?style=flat-square&logo=firebase&logoColor=black)](https://opokit-19daa.web.app)
-[![Android](https://img.shields.io/badge/Android-App_nativa-3DDC84?style=flat-square&logo=android&logoColor=white)](#-también-en-android)
+[![Descargar APK](https://img.shields.io/badge/⬇_Descargar_APK_Android-v1.50-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://muse.ai/files/1380398105167823/2383932862340764/uv1wcv9cstgigyzu8o63tk3q/Opokit-nativa.apk)
+[![Android](https://img.shields.io/badge/Android-App_nativa-3DDC84?style=flat-square&logo=android&logoColor=white)](#-descargar-la-app-apk)
 
 </div>
 
@@ -32,9 +31,11 @@
 
 ## ✨ ¿Qué es Opokit?
 
-Opokit reúne todo lo que un opositor usa a diario para que no tengas que saltar entre diez apps: tu temario con su progreso, la legislación que necesitas, tests para practicar, temporizadores para concentrarte y sonidos para estudiar. En la web, en el móvil y en la tablet, con tu cuenta y tus datos sincronizados.
+Opokit reúne todo lo que un opositor usa a diario para que no tengas que saltar entre diez apps: tu temario con su progreso, la legislación que necesitas, tests para practicar, temporizadores para concentrarte y sonidos para estudiar. En tu móvil Android, con tu cuenta y tus datos sincronizados. La app nativa es la versión actual y la que recibe las mejoras.
 
-> **Pruébala ahora, sin instalar nada:** 👉 **https://opokit-19daa.web.app**
+> **Descarga la app Android (APK v1.50):** 👉 **[Opokit-nativa.apk](https://muse.ai/files/1380398105167823/2383932862340764/uv1wcv9cstgigyzu8o63tk3q/Opokit-nativa.apk)**
+>
+> ⚠️ Enlace temporal: caduca el **24 de diciembre de 2026**. Si ya no funciona, se renovará con la siguiente versión.
 
 ## 🧰 Funciones
 
@@ -79,23 +80,29 @@ Opokit está diseñada para que estudiar se sienta bien:
 - **Accesible**: opción de **reducción de animaciones** para quien tenga problemas con ellas, y respeto al ajuste del sistema.
 - Esquinas muy redondeadas estilo iOS, texto justificado, iconos que se funden con su tarjeta y cero textos redundantes: solo lo que necesitas ver.
 
-## 📱 También en Android
+## 📱 Descargar la app (APK)
 
-Además de la web, Opokit tiene una **app Android nativa** con el mismo diseño, la misma cuenta y los mismos datos: animaciones fluidas, gestos predictivos, widgets en Inicio, test de leyes y sonido/temporizadores en segundo plano. Ten en cuenta que **aún está en desarrollo temprano**, así que irá recibiendo mejoras y cambios con frecuencia.
+Opokit es una **app Android nativa**: animaciones fluidas, gestos predictivos, widgets en Inicio, test de leyes y sonido/temporizadores en segundo plano, con tu cuenta y tus datos sincronizados.
+
+👉 **[⬇ Descargar Opokit-nativa.apk (v1.50)](https://muse.ai/files/1380398105167823/2383932862340764/uv1wcv9cstgigyzu8o63tk3q/Opokit-nativa.apk)**
+
+Ten en cuenta que **aún está en desarrollo temprano**, así que irá recibiendo mejoras y cambios con frecuencia. El enlace de descarga es temporal (caduca el 24 de diciembre de 2026) y se renovará con cada versión nueva.
+
+> 🌐 Hubo una versión web, pero está desactualizada y ya no se mantiene: no la uses como referencia, la app es lo actual.
 
 ## 🚀 Cómo probarla
 
-1. Entra en **https://opokit-19daa.web.app** desde el móvil, la tablet o el ordenador.
-2. Crea tu cuenta con correo o Google para guardar tu temario, objetivos y notas.
+1. Descarga **[Opokit-nativa.apk](https://muse.ai/files/1380398105167823/2383932862340764/uv1wcv9cstgigyzu8o63tk3q/Opokit-nativa.apk)** en tu móvil Android e instálala (Android puede pedirte permiso para instalar apps de tu navegador).
+2. Crea tu cuenta con correo para guardar tu temario, objetivos y notas.
 3. Añade tus temas, marca tu fecha de examen y empieza a estudiar. 🦊
 
 Sin cuenta también puedes curiosear: tus datos se guardan en el dispositivo hasta que inicies sesión.
 
 ## 🔧 Tecnología
 
-- Web de un solo archivo HTML publicada con **Firebase Hosting**, con **Firebase Auth** y **Firestore** para la cuenta y los datos de cada usuario.
+- App Android nativa (Java, vistas nativas), con **Firebase Auth** y **Firestore** para la cuenta y los datos de cada usuario.
 - Novedades actualizadas a diario con **GitHub Actions** desde los RSS oficiales.
-- App Android nativa (Java, vistas nativas) que comparte cuenta y formato de datos con la web.
+- La antigua versión web ya no se actualiza; este repositorio guarda su código y la promoción de la app.
 
 ---
 
@@ -103,6 +110,6 @@ Sin cuenta también puedes curiosear: tus datos se guardan en el dispositivo has
 
 **Opokit — a por tu plaza.** 🦊
 
-[▶ Probar Opokit Web](https://opokit-19daa.web.app)
+[⬇ Descargar el APK de Opokit (v1.50)](https://muse.ai/files/1380398105167823/2383932862340764/uv1wcv9cstgigyzu8o63tk3q/Opokit-nativa.apk)
 
 </div>
